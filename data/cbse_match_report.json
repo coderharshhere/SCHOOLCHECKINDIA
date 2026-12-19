@@ -1,0 +1,634 @@
+{
+  "meta": {
+    "title": "Delhi CBSE school directory (SARAS)",
+    "asOfDate": "2026-12-19",
+    "totalSarasRecords": 2256,
+    "matchedToDoeCount": 748,
+    "unmatchedSarasCount": 1508,
+    "secondaryCount": 326,
+    "seniorSecondaryCount": 1930,
+    "withSchoolCode": 2182,
+    "withPrincipal": 2253,
+    "withWebsiteRaw": 2128,
+    "withCleanWebsiteUrl": 2039,
+    "tierCounts": {
+      "KVS Match": 45,
+      "SARAS Only (Unmatched)": 1508,
+      "DoE ID Match": 8,
+      "Govt Name+Loc Match": 66,
+      "Name+Address Match": 624,
+      "Verified Ref": 3,
+      "JNV Match": 2
+    },
+    "directoryUrl": "https://saras.cbse.gov.in/SARAS/AffiliatedList/ListOfSchdirReport",
+    "districtSummary": [
+      {
+        "district": "CENTRAL DELHI",
+        "secondary": 3,
+        "seniorSecondary": 34,
+        "total": 37
+      },
+      {
+        "district": "EAST DELHI",
+        "secondary": 29,
+        "seniorSecondary": 244,
+        "total": 273
+      },
+      {
+        "district": "NEW DELHI",
+        "secondary": 89,
+        "seniorSecondary": 512,
+        "total": 601
+      },
+      {
+        "district": "NORTH DELHI",
+        "secondary": 26,
+        "seniorSecondary": 141,
+        "total": 167
+      },
+      {
+        "district": "NORTH EAST DELHI",
+        "secondary": 21,
+        "seniorSecondary": 70,
+        "total": 91
+      },
+      {
+        "district": "NORTH WEST DELHI",
+        "secondary": 60,
+        "seniorSecondary": 398,
+        "total": 458
+      },
+      {
+        "district": "SHAHDARA",
+        "secondary": 8,
+        "seniorSecondary": 31,
+        "total": 39
+      },
+      {
+        "district": "SOUTH DELHI",
+        "secondary": 14,
+        "seniorSecondary": 141,
+        "total": 155
+      },
+      {
+        "district": "SOUTH EAST DELHI",
+        "secondary": 2,
+        "seniorSecondary": 10,
+        "total": 12
+      },
+      {
+        "district": "SOUTH WEST DELHI",
+        "secondary": 33,
+        "seniorSecondary": 166,
+        "total": 199
+      },
+      {
+        "district": "WEST DELHI",
+        "secondary": 41,
+        "seniorSecondary": 183,
+        "total": 224
+      }
+    ],
+    "notes": [
+      "State wise search for Delhi across all districts on 19 December 2026. Districts follow the labels in SARAS.",
+      "Blank codes, names of heads and websites were empty in the results. Each affiliation number appears once.",
+      "School level describes classes offered. Open the CBSE details link to check the affiliation period."
+    ]
+  },
+  "kvsSamples": [
+    {
+      "doeId": "1924191",
+      "doeName": "Kendriya Vidyalaya Andrews Ganj New Delhi",
+      "doeAddr": "Andrews Ganj New Delhi Kendriya Vidyalaya Andrews Ganj New Delhi Andrews Ganj Ne",
+      "affNo": "2700001",
+      "sarasAddr": "ANDREWS GANJ NEW DELHI",
+      "score": 24
+    },
+    {
+      "doeId": "1719128",
+      "doeName": "Kendriya Vidyalaya Sec-2 R K Puram New Delhi",
+      "doeAddr": "Sec-2 R K Puram New Delhi Kendriya Vidyalaya Sec-2 R K Puram New Delhi Sec-2 R K",
+      "affNo": "2700002",
+      "sarasAddr": "SECTOR II R K PURAM NEW DELHI",
+      "score": 27
+    },
+    {
+      "doeId": "1719126",
+      "doeName": "Kendriya Vidyalaya Sec-8 R K Puram New Delhi",
+      "doeAddr": "Sec-8 R K Puram New Delhi Kendriya Vidyalaya Sec-8 R K Puram New Delhi Sec-8 R K",
+      "affNo": "2700003",
+      "sarasAddr": "SECTOR-VIII R K PURAM NEW DELHI",
+      "score": 27
+    },
+    {
+      "doeId": "1719127",
+      "doeName": "Kendriya Vidyalaya Sec-4 R K Puram New Delhi",
+      "doeAddr": "Sec-4 R K Puram New Delhi Kendriya Vidyalaya Sec-4 R K Puram New Delhi Sec-4 R K",
+      "affNo": "2700004",
+      "sarasAddr": "SECTOR IV R K PURAM NEW DELHI",
+      "score": 27
+    },
+    {
+      "doeId": "2026153",
+      "doeName": "Kendriya Vidyalaya INA Colony New Delhi",
+      "doeAddr": "INA Colony New Delhi Kendriya Vidyalaya INA Colony New Delhi INA Colony New Delh",
+      "affNo": "2700005",
+      "sarasAddr": "I N A COLONY OPP VIKAS SADAN NEW DELHI",
+      "score": 12
+    },
+    {
+      "doeId": "1720164",
+      "doeName": "Kendriya Vidyalaya No-1 Sadar Bazar Delhi Cantt New Delhi",
+      "doeAddr": "No-1 Sadar Bazar Delhi Cantt New Delhi Kendriya Vidyalaya No-1 Sadar Bazar Delhi",
+      "affNo": "2700006",
+      "sarasAddr": "SADAR BAZAR ROAD DELHI CANTT NEW DELHI",
+      "score": 47
+    },
+    {
+      "doeId": "1618262",
+      "doeName": "Kendriya Vidyalaya C-2 Janakpuri New Delhi",
+      "doeAddr": "C-2 Janakpuri New Delhi Kendriya Vidyalaya C-2 Janakpuri New Delhi C-2 Janakpuri",
+      "affNo": "2700007",
+      "sarasAddr": "C-2 JANAKPURI NEW DELHI",
+      "score": 27
+    },
+    {
+      "doeId": "1515141",
+      "doeName": "Kendriya Vidyalaya Tagore Garden New Delhi",
+      "doeAddr": "Tagore Garden New Delhi Kendriya Vidyalaya Tagore Garden New Delhi Tagore Garden",
+      "affNo": "2700008",
+      "sarasAddr": "TAGORE GARDEN NEW DELHI",
+      "score": 24
+    },
+    {
+      "doeId": "2026154",
+      "doeName": "Kendriya Vidyalaya Robert Square Gole Market New Delhi",
+      "doeAddr": "Robert Square Gole Market New Delhi Kendriya Vidyalaya Robert Square Gole Market",
+      "affNo": "2700009",
+      "sarasAddr": "ROBERT SQUARE GOLE MARKET NEW DELHI",
+      "score": 48
+    },
+    {
+      "doeId": "1822237",
+      "doeName": "Kendriya Vidyalaya CRPF Camp Jharodakalan New Delhi",
+      "doeAddr": "CRPF Camp Jharodakalan New Delhi Kendriya Vidyalaya CRPF Camp Jharodakalan New D",
+      "affNo": "2700011",
+      "sarasAddr": "C R P F CAMP JHARODAKALAN NEW DELHI",
+      "score": 24
+    }
+  ],
+  "t3bSamples": [
+    {
+      "doeId": "1104486",
+      "doeName": "Village Karawal Nagar, Veer Savarkar Complex- GGSSS",
+      "doeAddr": "Village Karawal Nagar, Veer Savarkar Complex Village Karawal Nagar, Veer Savarkar Complex-",
+      "affNo": "2720054",
+      "sarasName": "GGSSS",
+      "sarasAddr": "VEER SAVARKAR COMPLEX, DELHI",
+      "score": 54
+    },
+    {
+      "doeId": "1310472",
+      "doeName": "Holambi Khurd- G(Co-ed)SSS",
+      "doeAddr": "Holambi Khurd Holambi Khurd- G(Co-ed)SSS Holambi Khurd",
+      "affNo": "2720059",
+      "sarasName": "GOVT CO-ED SSS HOLAMBI KHURD",
+      "sarasAddr": "HOLAMBI KHURD, LAL BUILDING HOLAMBI KHURD",
+      "score": 54
+    },
+    {
+      "doeId": "1925440",
+      "doeName": "Molar Band, No. 2- SKV-1925440",
+      "doeAddr": "(Nursary to XII) Molar Band, Badarpur Molar Band, No. 2- SKV-1925440 (Nursary to XII) Mola",
+      "affNo": "2720063",
+      "sarasName": "SKV NO 2 MOLARBAND",
+      "sarasAddr": "NEW DELHI , NEW DELHI 110044",
+      "score": 46
+    },
+    {
+      "doeId": "1104492",
+      "doeName": "Shri Ram Colony, Khajoori Khas Chowk - SBV",
+      "doeAddr": "Shri Ram Colony, Khajoori Khas Chowk Shri Ram Colony, Khajoori Khas Chowk - SBV Shri Ram C",
+      "affNo": "2720074",
+      "sarasName": "SBV",
+      "sarasAddr": "SHRI RAM COLONY, KHAJOORI KHAS CHOWK, KHAJOORI KHAS",
+      "score": 90
+    },
+    {
+      "doeId": "1309310",
+      "doeName": "Govt. Boys Sr. SEc. School, Bhalswa Village LibasPur- Burari Road, Near Kathiya Baba Ashram",
+      "doeAddr": " Govt. Boys Sr. SEc. School, Bhalswa Village LibasPur- Burari Road, Near Kathiya Baba Ashr",
+      "affNo": "2720076",
+      "sarasName": "GOVT BOYS SENIOR SECONDARY SCHOOL",
+      "sarasAddr": "BHALSWA VILLAGE , NEAR KATHIYA BABA ASHRAM , , ON BURARI SWROOP NAGAR ROAD DELHI 110042",
+      "score": 90
+    },
+    {
+      "doeId": "1106287",
+      "doeName": "Sarvodaya Bal Vidyalaya, Mansarovar Park No. 2 Mansarovar Park, Delhi.",
+      "doeAddr": " Sarvodaya Bal Vidyalaya, Mansarovar Park No. 2 Mansarovar Park, Delhi.",
+      "affNo": "2720077",
+      "sarasName": "SARVODAYA BAL VIDYALAYA, MANSAROVAR PARK NO.2",
+      "sarasAddr": "MANSAROVAR PARK , SHAHADRA, DELHI",
+      "score": 46
+    },
+    {
+      "doeId": "1106285",
+      "doeName": "Sarvodaya Kanya Vidyalaya, Janta Flats, Nand Nagri Janta Flat Nand Nagri",
+      "doeAddr": " Sarvodaya Kanya Vidyalaya, Janta Flats, Nand Nagri Janta Flat Nand Nagri",
+      "affNo": "2720079",
+      "sarasName": "SARVODAYA KANYA VIDYALAYA, JANTA FLATS",
+      "sarasAddr": "JANTA FLATS, NAND NAGRI, NAND NAGRI",
+      "score": 72
+    },
+    {
+      "doeId": "1106288",
+      "doeName": "Govt. Girls Senior Secondary School, Mansarovar Park No.1 Mansarovar Park, Delhi.",
+      "doeAddr": " Govt. Girls Senior Secondary School, Mansarovar Park No.1 Mansarovar Park, Delhi.",
+      "affNo": "2720080",
+      "sarasName": "GOVT.GIRLS SENIOR SECONDARY SCHOOL, MANSAROVAR PARK NO.1",
+      "sarasAddr": "MANSAROVAR PARK , SHAHDARA , DELHI",
+      "score": 46
+    },
+    {
+      "doeId": "1413349",
+      "doeName": "Government Secondary Special School (Co-ed) for the Hearing Impaired,Sector-IV,Rohini Sector-IV, Vishram Chowk, Rohini, Delhi-110085",
+      "doeAddr": " Government Secondary Special School (Co-ed) for the Hearing Impaired,Sector-IV,Rohini Sec",
+      "affNo": "2720081",
+      "sarasName": "GOVERNMENT SECONDARY SPECIAL SCHOOL (CO-ED) FOR THE HEARING IMPAIRED",
+      "sarasAddr": "VISHRAM CHOWK, SECTOR - 4, ROHINI",
+      "score": 126
+    },
+    {
+      "doeId": "1924216",
+      "doeName": "Govt. Boys Senior Secondary School, Sanjay Colony, Bhatti Mines Sanjay Colony, Bhatti Mines, New Delhi-110074.",
+      "doeAddr": " Govt. Boys Senior Secondary School, Sanjay Colony, Bhatti Mines Sanjay Colony, Bhatti Min",
+      "affNo": "2720087",
+      "sarasName": "GOVERNMENT BOYS SENIOR SECONDARY SCHOOL",
+      "sarasAddr": "SANJAY COLONY, BHATTI MINES, NEW DELHI 110074",
+      "score": 66
+    },
+    {
+      "doeId": "1106290",
+      "doeName": "Sarvodaya Kanya Vidyalaya, M-Block, Sunder Nagri M-Block, Sunder Nagri, Delhi-110093",
+      "doeAddr": " Sarvodaya Kanya Vidyalaya, M-Block, Sunder Nagri M-Block, Sunder Nagri, Delhi-110093",
+      "affNo": "2720089",
+      "sarasName": "SARVODAYA KANYA VIDYALAYA, M-BLOCK, SUNDER NAGRI",
+      "sarasAddr": "M-BLOCK, SUNDER NAGRI, DELHI-110093",
+      "score": 48
+    },
+    {
+      "doeId": "1412297",
+      "doeName": "Government Sarvodaya Bal Vidyalaya, PSP-10, Industrial Area, Phase-V, Rohini, Kirari",
+      "doeAddr": "PSP-10, Industrial Area, Phase-V, Rohini, Kirari Government Sarvodaya Bal Vidyalaya, PSP-1",
+      "affNo": "2720091",
+      "sarasName": "GOVERNMENT SARVODAYA BAL VIDYALAYA",
+      "sarasAddr": ", PSP-10, INDUSTRIAL AREA, ROHINI,PHASE-V, KIRARI",
+      "score": 72
+    },
+    {
+      "doeId": "1412296",
+      "doeName": "Government Sarvodaya Kanya Vidyalaya, PSP-10, Industrial Area, Phase-V, Rohini, Kirari",
+      "doeAddr": "PSP-10, Industrial Area, Phase-V, Rohini, Kirari Government Sarvodaya Kanya Vidyalaya, PSP",
+      "affNo": "2720095",
+      "sarasName": "GOVT . SARVODAYA KANYA VIDYALAYA",
+      "sarasAddr": "PSP-10, INDUSTRIAL AREA , PHASE-5, KIRARI",
+      "score": 54
+    },
+    {
+      "doeId": "1617263",
+      "doeName": "Government Boys Sr. Sec. School, Tikri Kalan, No. 2 Tikri Kalan",
+      "doeAddr": " Government Boys Sr. Sec. School, Tikri Kalan, No. 2 Tikri Kalan",
+      "affNo": "2720100",
+      "sarasName": "GOVT. BOYS SENIOR SECONDARY SCHOOL NO.-2 TIKRI KALAN",
+      "sarasAddr": "TIKRI KALAN, TIKRI KALAN, TIKRI KALAN",
+      "score": 46
+    },
+    {
+      "doeId": "1310490",
+      "doeName": "Sarvodaya Kanya Vidyalaya (Updesh Kaur) Dariyapur kalan",
+      "doeAddr": "Dariyapur kalan Sarvodaya Kanya Vidyalaya (Updesh Kaur) Dariyapur kalan Dariyapur kalan",
+      "affNo": "2720102",
+      "sarasName": "SKV(UPDESH KAUR), DARIYAPUR KALAN",
+      "sarasAddr": "DARIYAPUR KALAN, MAIN BAWANA ROAD, DARIYAPUR KALAN",
+      "score": 72
+    },
+    {
+      "doeId": "1309012",
+      "doeName": "Rana Partap Bagh-GBSSS",
+      "doeAddr": "Rana Pratap Bagh Rana Partap Bagh-GBSSS Rana Pratap Bagh",
+      "affNo": "2750048",
+      "sarasName": "GOVT BOYS SR SEC SCHOOL",
+      "sarasAddr": "RANA PRATAP BAGH DELHI",
+      "score": 54
+    },
+    {
+      "doeId": "1413019",
+      "doeName": "Rohini, Avantika, Sector 1, No.2- GBSSS",
+      "doeAddr": "Sector-1, Avantika, Rohini Rohini, Avantika, Sector 1, No.2- GBSSS Sector-1, Avantika, Roh",
+      "affNo": "2750106",
+      "sarasName": "GOVT BOYS SR. SEC SCHOOL NO-2",
+      "sarasAddr": "AVANTIKA SECT I ROHINI DELHI",
+      "score": 46
+    },
+    {
+      "doeId": "1207005",
+      "doeName": "Jagat Pur- SKV(Mahavir Singh)",
+      "doeAddr": "Jagatpur Jagat Pur- SKV(Mahavir Singh) Jagatpur",
+      "affNo": "2750108",
+      "sarasName": "SARVODAYA KANYA VIDYALAYA(MAHAVIR SINGH)",
+      "sarasAddr": "JAGATPUR DELHI-110084",
+      "score": 54
+    },
+    {
+      "doeId": "1310410",
+      "doeName": "Narela, Sect. A-6, Pocket-2- GGSSS",
+      "doeAddr": "Sect. A-6, Pocket-2, Narela Narela, Sect. A-6, Pocket-2- GGSSS Sect. A-6, Pocket-2, Narela",
+      "affNo": "2750130",
+      "sarasName": "GOVT. GIRLS SR. SECONDARY SCHOOL",
+      "sarasAddr": "POCKET 2 SECT A-6 NARELA DELHI",
+      "score": 72
+    },
+    {
+      "doeId": "1310411",
+      "doeName": "Shahbad Daulatpur- GGSSS",
+      "doeAddr": "Shahbad Daulatpur, Delhi-42 Shahbad Daulatpur- GGSSS Shahbad Daulatpur, Delhi-42",
+      "affNo": "2750145",
+      "sarasName": "GOVT. GIRLS SR. SECONDARY SCHOOL",
+      "sarasAddr": "SHAHBAD, DAULATPUR, DELHI-110042",
+      "score": 48
+    },
+    {
+      "doeId": "1309274",
+      "doeName": "Bhalswa Dairy, No-2,GBSS",
+      "doeAddr": "J.J. Colony Bhalswa Dairy, Delhi-42 Bhalswa Dairy, No-2,GBSS J.J. Colony Bhalswa Dairy, De",
+      "affNo": "2750158",
+      "sarasName": "GOVT. BOYS SECONDARY SCHOOL NO. 2",
+      "sarasAddr": "J.J. COLONY, BHALSWA DAIRY, DELHI",
+      "score": 46
+    },
+    {
+      "doeId": "1310430",
+      "doeName": "Narela,Sect. A-6, Pkt-2 -SBV",
+      "doeAddr": "GBSSS, Sect. A-6, Pkt-2, Narela, Delhi-110040 Narela,Sect. A-6, Pkt-2 -SBV GBSSS, Sect. A-",
+      "affNo": "2750163",
+      "sarasName": "SBV",
+      "sarasAddr": "POCKET-2, SECT-A6, NARELA, DELHI",
+      "score": 72
+    },
+    {
+      "doeId": "1413340",
+      "doeName": "Rohini, Sector- 25, GGSSS",
+      "doeAddr": "Sector-25, Rohini Rohini, Sector- 25, GGSSS Sector-25, Rohini",
+      "affNo": "2750178",
+      "sarasName": "GGSSS SEC XXV ROHINI DELHI",
+      "sarasAddr": "SEC-25 ROHINI DELHI 110085",
+      "score": 54
+    },
+    {
+      "doeId": "1001001",
+      "doeName": "Bhola Nath Nagar-SBV (Babu Ram)",
+      "doeAddr": "Bhola Nath Nagar, Shahadara Bhola Nath Nagar-SBV (Babu Ram) Bhola Nath Nagar, Shahadara",
+      "affNo": "2752018",
+      "sarasName": "BABU RAM SBV BHOLA NATH NAGAR DELHI-110 032",
+      "sarasAddr": "DELHI-110 032",
+      "score": 90
+    },
+    {
+      "doeId": "1106006",
+      "doeName": "Shahdara, Mansarovar Park, No.1-GBSSS",
+      "doeAddr": "Mansarovar Park, Sahadara Shahdara, Mansarovar Park, No.1-GBSSS Mansarovar Park, Sahadara",
+      "affNo": "2752035",
+      "sarasName": "GOVT BOYS SR SEC SCHOOL NO 1",
+      "sarasAddr": "MANSAROVER PARK SHAHDARA DELHI",
+      "score": 46
+    }
+  ],
+  "tier4Samples": [
+    {
+      "doeId": "1821295",
+      "doeName": "CM SHRI School, Nasirpur (SITE-I), New Delhi-110045",
+      "doeAddr": "Nasirpur (SITE-I), New Delhi-110045 CM SHRI School, Nasirpur (SITE-I), New Delhi-110045 Na",
+      "affNo": "2720083",
+      "sarasName": "CM SHRI SCHOOL NASIRPUR(SITE-I)",
+      "sarasAddr": "NASIRPUR, SITE1, NEW DELHI",
+      "score": 64
+    },
+    {
+      "doeId": "1822304",
+      "doeName": "Shaheed Bhagat Singh (SBS) CM Shri School, Jharoda Kalan-1822304",
+      "doeAddr": "Jharoda Kalan Shaheed Bhagat Singh (SBS) CM Shri School, Jharoda Kalan-1822304 Jharoda Kal",
+      "affNo": "2720092",
+      "sarasName": "SHAHEED BHAGAT SINGH (SBS) CM SHRI SCHOOL, JHARODA KALAN",
+      "sarasAddr": "JHARODA KALAN, ADJOINING DELHI POLICE TRAINING COLLEGE, NAJAFGARH",
+      "score": 66
+    },
+    {
+      "doeId": "1310469",
+      "doeName": "Dr. B. R. Ambedkar CM Shri School, Sector- 18, Rohini",
+      "doeAddr": "Sector- 18, Rohini Dr. B. R. Ambedkar CM Shri School, Sector- 18, Rohini Sector- 18, Rohin",
+      "affNo": "2720094",
+      "sarasName": "DR. B.R. AMBEDKAR CM SHRI SCHOOL",
+      "sarasAddr": "SECTOR-18, ROHINI, NEW DELHI",
+      "score": 62
+    },
+    {
+      "doeId": "1411259",
+      "doeName": "Dr. B. R. Ambedkar CM Shri School, Kohat Enclave-1411259",
+      "doeAddr": "Anandwas, Kohat Enclave, Delhi Dr. B. R. Ambedkar CM Shri School, Kohat Enclave-1411259 An",
+      "affNo": "2720096",
+      "sarasName": "DR. B. R. AMBEDKAR CM SHRI SCHOOL, KOHAT ENCLAVE",
+      "sarasAddr": "ANANDWAS,, KOHAT ENCLAVE,, DELHI",
+      "score": 66
+    },
+    {
+      "doeId": "1821294",
+      "doeName": "Dr. B. R. Ambedkar CM Shri School, Sector- 6, Dwarka-1821294",
+      "doeAddr": "Sector- 6, Dwarka Dr. B. R. Ambedkar CM Shri School, Sector- 6, Dwarka-1821294 Sector- 6, ",
+      "affNo": "2720097",
+      "sarasName": "DR B R AMBEDKAR CM SHRI SCHOOL SECTOR VI DWARKA",
+      "sarasAddr": "CM SHRI SCHOOL, SECTOR 6 DWARKA, NEW DELHI",
+      "score": 70
+    },
+    {
+      "doeId": "1617264",
+      "doeName": "Government Girls Sr. Sec. School, Tikri Kalan",
+      "doeAddr": "Tikri Kalan Government Girls Sr. Sec. School, Tikri Kalan Tikri Kalan",
+      "affNo": "2720099",
+      "sarasName": "GOVT GIRLS SENIOR SECONDARY SCHOOL TIKRI KALAN",
+      "sarasAddr": "TIKRI KALAN, TIKRI KALAN, TIKRI KALAN",
+      "score": 63
+    },
+    {
+      "doeId": "2026126",
+      "doeName": "MODERN SCHOOL",
+      "doeAddr": "Barakhamba Road New Delhi-110001 MODERN SCHOOL Barakhamba Road New Delhi-110001",
+      "affNo": "2730009",
+      "sarasName": "MODERN SCHOOL",
+      "sarasAddr": "BARAKHAMBA ROAD NEW DELHI",
+      "score": 63
+    },
+    {
+      "doeId": "2026129",
+      "doeName": "GURU HARKRISHAN PUBLIC SCHOOL",
+      "doeAddr": "I-Purana quila Road New Delhi-110058 GURU HARKRISHAN PUBLIC SCHOOL I-Purana quila Road New",
+      "affNo": "2730010",
+      "sarasName": "GURU HARKRISHAN PUBLIC SCHOOL",
+      "sarasAddr": "1-PURANA QUILA ROAD(INDIA GATE) NEW DELHI",
+      "score": 71
+    },
+    {
+      "doeId": "2026127",
+      "doeName": "CONVENT OF JESUS AND MARY SCHOOL",
+      "doeAddr": "Bangla Sahib Marg New Delhi-110001 CONVENT OF JESUS AND MARY SCHOOL Bangla Sahib Marg New ",
+      "affNo": "2730012",
+      "sarasName": "CONVENT OF JESUS & MARY SCHOOL",
+      "sarasAddr": "BANGLA SAHIB MARG NEW DELHI",
+      "score": 66
+    },
+    {
+      "doeId": "1002272",
+      "doeName": "SOMERVILLE SCHOOL",
+      "doeAddr": "VASUNDHARA ENCLAVE, DELHI-96 SOMERVILLE SCHOOL VASUNDHARA ENCLAVE, DELHI-96",
+      "affNo": "2730013",
+      "sarasName": "SOMERVILLE SCHOOL",
+      "sarasAddr": "VASUNDHARA ENCLAVE DELHI",
+      "score": 63
+    },
+    {
+      "doeId": "2026122",
+      "doeName": "ST. THOMAS GIRLS SENIOR SECONDARY SCHOOL",
+      "doeAddr": "Mandir Marg New Delhi-110001 ST. THOMAS GIRLS SENIOR SECONDARY SCHOOL Mandir Marg New Delh",
+      "affNo": "2730014",
+      "sarasName": "ST THOMAS GIRLS SR SEC SCHOOL",
+      "sarasAddr": "MANDIR MARG NEW DELHI",
+      "score": 63
+    },
+    {
+      "doeId": "1925270",
+      "doeName": "CAMBRIDGE SCHOOL",
+      "doeAddr": "Srinivaspuri, New Delhi-65 CAMBRIDGE SCHOOL Srinivaspuri, New Delhi-65",
+      "affNo": "2730016",
+      "sarasName": "CAMBRIDGE SCHOOL",
+      "sarasAddr": "SRINIWASPURI RING ROAD NEW DELHI",
+      "score": 63
+    },
+    {
+      "doeId": "1719111",
+      "doeName": "DELHI PUBLIC SCHOOL",
+      "doeAddr": "SECTOR XII , R.K. PURAM NEW DELHI DELHI PUBLIC SCHOOL, SECTOR XII , R.K. PURAM NEW DELHI",
+      "affNo": "2730017",
+      "sarasName": "DELHI PUBLIC SCHOOL",
+      "sarasAddr": "SECTOR XII R K PURAM NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1719109",
+      "doeName": "RAMJAS SCHOOL",
+      "doeAddr": "SECTOR-IV R.K. PURAM NEW DELHI RAMJAS SCHOOL SECTOR-IV R.K. PURAM NEW DELHI",
+      "affNo": "2730020",
+      "sarasName": "RAMJAS INTERNATIONAL SCHOOL",
+      "sarasAddr": "SECTOR IV R K PURAM NEW DELHI",
+      "score": 64
+    },
+    {
+      "doeId": "2026119",
+      "doeName": "SARDAR PATEL VIDYALAYA",
+      "doeAddr": "Lodi Estate New Delhi-110003 SARDAR PATEL VIDYALAYA Lodi Estate New Delhi-110003",
+      "affNo": "2730024",
+      "sarasName": "SARDAR PATEL VIDYALAYA",
+      "sarasAddr": "ROAD NO 3 LODI ESTATE NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1925337",
+      "doeName": "BLUE BELLS SCHOOL",
+      "doeAddr": "INTERNATIONAL Kailash, New Delhi-48 BLUE BELLS SCHOOL, INTERNATIONAL Kailash, New Delhi-48",
+      "affNo": "2730027",
+      "sarasName": "BLUE BELLS SCHOOL",
+      "sarasAddr": "OPP L S R COLLEGE KAILASH COLONY NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "2026121",
+      "doeName": "CARMEL CONVENT SCHOOL",
+      "doeAddr": "Malcha Marg Chanakyapuri New Delhi-110021 CARMEL CONVENT SCHOOL Malcha Marg Chanakyapuri N",
+      "affNo": "2730028",
+      "sarasName": "CARMEL CONVENT SCHOOL",
+      "sarasAddr": "DIPLOMATIC ENCLAVE CHANAKYAPURI NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1925252",
+      "doeName": "APEEJAY SCHOOL",
+      "doeAddr": "Sheikh Sarai - I, New Delhi-17 APEEJAY SCHOOL Sheikh Sarai - I, New Delhi-17",
+      "affNo": "2730029",
+      "sarasName": "APEEJAY SCHOOL",
+      "sarasAddr": "PANCHSHEEL PARK SHEIKH SARAI I NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1719114",
+      "doeName": "MOUNT CARMEL SCHOOL",
+      "doeAddr": "A-21, ANAND NIKETAN, NEW DELHI MOUNT CARMEL SCHOOL A-21, ANAND NIKETAN, NEW DELHI",
+      "affNo": "2730032",
+      "sarasName": "MOUNT CARMEL SCHOOL",
+      "sarasAddr": "ANAND NIKETAN NEW DELHI",
+      "score": 71
+    },
+    {
+      "doeId": "1720127",
+      "doeName": "CHINMAYA VIDYALAYA",
+      "doeAddr": "Munirka Marg Vasant Vihar New Delhi-110057 CHINMAYA VIDYALAYA Munirka Marg Vasant Vihar Ne",
+      "affNo": "2730035",
+      "sarasName": "CHINMAYA VIDYALAYA SR SEC SCHOOL",
+      "sarasAddr": "VASANT VIHAR (MUNIRKA MARG) (NEAR INDIAN AIRLINES COLONY) NEW DELHI",
+      "score": 64
+    },
+    {
+      "doeId": "1719120",
+      "doeName": "GREEN FIELDS SCHOOL",
+      "doeAddr": "A-2 BLOCK, SAFDARJUNG ENCLAVE, NEW DELHI GREEN FIELDS SCHOOL A-2 BLOCK, SAFDARJUNG ENCLAVE",
+      "affNo": "2730037",
+      "sarasName": "GREEN FIELDS SCHOOL",
+      "sarasAddr": "A-2 SAFDARJANG ENCLAVE NEW DELHI",
+      "score": 75
+    },
+    {
+      "doeId": "1923249",
+      "doeName": "LAXMAN PUBLIC SCHOOL",
+      "doeAddr": "Hauz Khas Enclave, New Delhi-16 LAXMAN PUBLIC SCHOOL Hauz Khas Enclave, New Delhi-16",
+      "affNo": "2730038",
+      "sarasName": "LAXMAN PUBLIC SCHOOL",
+      "sarasAddr": "HAUZ KHAS ENCLAVE NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1924139",
+      "doeName": "G.L.T SARASWATI BAL MANDIR",
+      "doeAddr": "SR. SEC. SCHOOL Ring Road, Nehru Nagar, N.Delhi-65 G.L.T SARASWATI BAL MANDIR SR. SEC. SCH",
+      "affNo": "2730039",
+      "sarasName": "G L T SARASWATI BAL MANDIR",
+      "sarasAddr": "NEHRU NAGAR NEW DELHI",
+      "score": 69
+    },
+    {
+      "doeId": "1924155",
+      "doeName": "DEV SAMAJ MODERN SCHOOL",
+      "doeAddr": "NEHRU NAGAR, NEW DELHI-110065 DEV SAMAJ MODERN SCHOOL NEHRU NAGAR, NEW DELHI-110065",
+      "affNo": "2730040",
+      "sarasName": "DEV SAMAJ MODERN SCHOOL",
+      "sarasAddr": "NEHRU NAGAR RING ROAD, DISTT SOUTH DELHI, NEW DELHI",
+      "score": 71
+    },
+    {
+      "doeId": "1720154",
+      "doeName": "MODERN SCHOOL",
+      "doeAddr": "Poorvi Marg Vasant Vihar New Delhi-110057 MODERN SCHOOL Poorvi Marg Vasant Vihar New Delhi",
+      "affNo": "2730041",
+      "sarasName": "MODERN SCHOOL",
+      "sarasAddr": "VASANT VIHAR POORVI MARG NEW DELHI",
+      "score": 69
+    }
+  ]
+}

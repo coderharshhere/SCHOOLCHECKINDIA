@@ -1,0 +1,165 @@
+/* SchoolCheck India — Custom Civic-Tech Styles */
+
+:root {
+  --navy-950: #041020;
+  --navy-900: #071A31;
+  --navy-800: #0B2545;
+  --emerald-600: #059669;
+  --amber-600: #D97706;
+  --crimson-600: #DC2626;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Subtle civic tricolor bar */
+.tricolor-bar {
+  height: 3px;
+  background: linear-gradient(90deg, #D97706 0%, #D97706 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #059669 66.66%, #059669 100%);
+}
+
+/* Trustworthy civic-grid hero background */
+.hero-surface {
+  background-color: #0B2545;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(36, 74, 124, 0.72) 0%, transparent 60%),
+    radial-gradient(ellipse 65% 55% at 85% 90%, rgba(5, 150, 105, 0.22) 0%, transparent 55%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+/* Active navigation state */
+.nav-link.active {
+  background-color: #F0F4F8;
+  color: #0B2545;
+}
+
+.mobile-nav-link.active {
+  background-color: #F0F4F8;
+  color: #0B2545;
+}
+
+/* Filter chips */
+.filter-chip {
+  transition: all 0.16s ease;
+}
+
+.filter-chip.active {
+  background-color: #0B2545;
+  color: #FFFFFF;
+  border-color: #0B2545;
+  box-shadow: 0 2px 6px rgba(11, 37, 69, 0.18);
+}
+
+/* Subtle horizontal scrollbar hiding for mobile tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom fade/slide entrance */
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.view-enter {
+  animation: viewFadeIn 0.22s ease-out both;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.toast-enter {
+  animation: toastIn 0.2s ease-out both;
+}
+
+/* Profile tabs */
+.profile-tab {
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.profile-tab.active {
+  color: #0B2545;
+  border-bottom-color: #0B2545;
+}
+
+/* Subtle ticker pulse */
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.dot-pulse {
+  animation: softPulse 1.8s ease-in-out infinite;
+}
+
+/* Table sticky first column shadow for compare view */
+.compare-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: #F8FAFC;
+  box-shadow: 1px 0 0 #E2E8F0;
+}
+
+/* Print-friendly School Report Card */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .shadow-card, .shadow-sm, .shadow-panel {
+    box-shadow: none !important;
+  }
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Focus accessibility */
+:focus-visible {
+  outline: 2px solid #1A3A63;
+  outline-offset: 2px;
+}
+
+/* File dropzone highlight */
+.dropzone-active {
+  border-color: #0B2545 !important;
+  background-color: #F0F4F8 !important;
+}

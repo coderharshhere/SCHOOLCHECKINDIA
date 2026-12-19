@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: check if the signed-in user has a verified admin/reviewer role doc
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role;
+    }
+
+    function isStaff() {
+      return isSignedIn() && (getUserRole() == 'admin' || getUserRole() == 'reviewer');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserRole() == 'admin';
+    }
+
+    // Public School Verification Registry: everyone can read; only staff can write
+    match /schools/{schoolId} {
+      allow read: if true;
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // Parent Tip-Offs & Issue Reports:
+    // Anyone may submit a new report with initial status 'Under Verification'.
+    // Only authenticated verification staff can read all reports, update status, or delete.
+    match /reports/{reportId} {
+      allow create: if request.resource.data.status == 'Under Verification'
+                    && request.resource.data.description is string
+                    && request.resource.data.description.size() >= 15;
+      allow read, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // Role registry: readable by own user, writable only via Firebase Console / Admin SDK
+    match /admin_roles/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}
