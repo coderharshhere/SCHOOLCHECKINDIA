@@ -11,7 +11,7 @@ window.ReportView = (function () {
       return `
         <div class="mt-3 rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-800 flex items-center gap-2">
           <i data-lucide="search-x" class="w-4 h-4 shrink-0"></i>
-          <span>No report found matching that Tracking ID. Try <code class="font-mono font-bold">SC-IND-2026-1042</code> or <code class="font-mono font-bold">SC-IND-2026-1021</code>.</span>
+          <span>No status found. Check the ID. Demo reports are available only in the browser that saved them.</span>
         </div>
       `;
     }
@@ -23,18 +23,17 @@ window.ReportView = (function () {
     return `
       <div class="mt-3 rounded-xl bg-white border border-slate-200 p-4 space-y-2 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="font-mono font-bold text-xs text-navy-900">${esc(report.id)}</span>
+          <span class="font-mono font-bold break-all text-xs text-navy-900">${esc(report.id)}</span>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusCls}">${esc(report.status)}</span>
         </div>
-        <div class="text-sm font-bold text-navy-900">${esc(report.schoolName)}</div>
-        <div class="text-xs text-slate-500">${esc(report.category)} • Submitted ${window.UI.formatDate(report.submittedAt)}</div>
-        <p class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border border-slate-100"><strong>Officer Note:</strong> ${esc(report.adminNote || 'Pending review')}</p>
       </div>
     `;
   }
 
   function render(state) {
     const schools = window.Store.getSchools();
+    const demo = window.Store.getMode() === 'local';
+    const offline = window.Store.getMode() === 'offline';
     const preselectedId = state.reportSchoolId || '';
     const lastReport = state.lastSubmittedReport;
 
@@ -46,25 +45,25 @@ window.ReportView = (function () {
             <span>${window.t('report.eyebrow')}</span>
           </div>
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900">${window.t('report.title')}</h1>
-          <p class="text-sm text-slate-600 mt-2 leading-relaxed">${window.t('report.subtitle')}</p>
+          <p class="text-sm text-slate-600 mt-2 leading-relaxed">${offline ? 'Reporting is offline. Please reload to reconnect.' : window.t(demo ? 'report.local' : 'report.subtitle')}</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <!-- Left: Submission Form -->
-          <div class="lg:col-span-8">
+          <div class="lg:col-span-8 min-w-0">
             ${lastReport ? `
               <div class="mb-6 rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-6 shadow-card">
                 <div class="flex items-start gap-3.5">
                   <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="check-circle-2" class="w-5 h-5"></i>
                   </div>
-                  <div class="flex-1">
-                    <h3 class="font-display font-bold text-lg text-emerald-950">Report Submitted — Marked “Under Verification”</h3>
-                    <p class="text-sm text-emerald-900 mt-1">Thank you for helping protect families. Our verification officer will review your submission and attached evidence against official records.</p>
+                  <div class="flex-1 min-w-0">
+                    <h3 class="font-display font-bold text-lg text-emerald-950">${demo ? 'Demo report saved on this browser' : 'Report submitted for verification'}</h3>
+                    <p class="text-sm text-emerald-900 mt-1">${demo ? window.t('report.local') : 'Keep this ID private. Use it to check your report status.'}</p>
                     <div class="mt-3 flex flex-wrap items-center gap-3">
-                      <div class="bg-white border border-emerald-200 rounded-xl px-4 py-2">
+                      <div class="max-w-full bg-white border border-emerald-200 rounded-xl px-4 py-2">
                         <div class="text-[10px] font-bold uppercase text-slate-400">Your Tracking ID</div>
-                        <div class="font-mono font-extrabold text-base text-navy-900">${esc(lastReport.id)}</div>
+                        <div class="font-mono font-extrabold text-sm break-all text-navy-900">${esc(lastReport.id)}</div>
                       </div>
                       <button type="button" id="dismiss-submitted-banner" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Submit Another Report</button>
                       <a href="#admin" data-nav="admin" class="text-xs font-bold text-emerald-800 underline underline-offset-2">View in Admin Queue →</a>
@@ -78,7 +77,8 @@ window.ReportView = (function () {
               <!-- School Picker (Fast Searchable Input for 6,338 Delhi Schools) -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label for="rep-school-select" class="block text-xs font-bold text-slate-700 mb-1.5">Select School (or type Name / ID) *</label>
+                  <label for="rep-school-select" class="block text-xs font-bold text-slate-700 mb-1.5">Select school *</label>
+                  <input type="search" id="rep-search" aria-label="${window.t('school.search')}" placeholder="${window.t('school.search')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm mb-2" />
                   <select id="rep-school-select" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-navy-700 focus:bg-white focus:outline-none">
                     <option value="">Choose a listed school...</option>
                     ${(() => {
@@ -87,8 +87,9 @@ window.ReportView = (function () {
                       if (pre && !list.some((x) => x.id === pre.id)) list.unshift(pre);
                       return list.map((s) => `<option value="${esc(s.id)}" ${preselectedId === s.id ? 'selected' : ''}>${esc(s.name)} (ID: ${esc(s.schoolId)})</option>`).join('');
                     })()}
-                    <option value="__other__">+ Other / Search by Name or DoE ID</option>
+                    <option value="__other__">+ Unlisted school</option>
                   </select>
+                  <p class="mt-1 text-xs text-slate-500" id="rep-search-count" role="status">Search all ${schools.length.toLocaleString('en-IN')} records above.</p>
                 </div>
 
                 <div>
@@ -112,7 +113,7 @@ window.ReportView = (function () {
               <!-- Description -->
               <div>
                 <label for="rep-desc" class="block text-xs font-bold text-slate-700 mb-1.5">Detailed Observation / Incident Description *</label>
-                <textarea id="rep-desc" rows="4" required minlength="15" placeholder="Please include dates, class level, fee amount demanded, or specific safety/affiliation discrepancy observed..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-navy-700 focus:outline-none"></textarea>
+                <textarea id="rep-desc" rows="4" maxlength="5000" required minlength="15" placeholder="Please include dates, class level, fee amount demanded, or specific safety/affiliation discrepancy observed..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-navy-700 focus:outline-none"></textarea>
                 <p class="text-[11px] text-slate-400 mt-1">Minimum 15 characters. Do not share a child’s name or personally identifiable student details.</p>
               </div>
 
@@ -120,10 +121,10 @@ window.ReportView = (function () {
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1.5">Supporting Document / Image Evidence (Optional)</label>
                 <label id="rep-dropzone" for="rep-file" class="block rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:bg-slate-50 p-5 text-center cursor-pointer transition-colors">
-                  <input id="rep-file" type="file" accept="image/*,.pdf" class="sr-only" />
+                  <input id="rep-file" type="file" accept="image/jpeg,image/png,application/pdf" class="sr-only" />
                   <i data-lucide="upload-cloud" class="w-7 h-7 text-navy-600 mx-auto mb-1.5"></i>
                   <div class="text-xs sm:text-sm font-semibold text-navy-900">Click to upload fee receipt, brochure, notice or photo</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG, or PDF up to 5 MB (stored locally in Demo Mode)</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">JPG, PNG or PDF · up to ${demo ? '5 MB, subject to browser space' : '600 KB'}. Remove identifying information before attaching.</div>
                   <div id="rep-file-preview" class="hidden mt-3 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 inline-flex items-center gap-2"></div>
                 </label>
               </div>
@@ -149,18 +150,18 @@ window.ReportView = (function () {
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                 <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
                   <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                  <span>Submissions remain confidential until verified by an admin.</span>
+                  <span>${demo ? 'Saved in this browser only.' : 'Do not include identifying details about children.'}</span>
                 </p>
-                <button type="submit" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm shadow-sm transition-colors">
+                <button type="submit" ${offline ? 'disabled' : ''} class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm shadow-sm transition-colors">
                   <i data-lucide="send" class="w-4 h-4"></i>
-                  <span>${window.t('report.submitBtn')}</span>
+                  <span>${window.t(demo ? 'report.localSubmit' : 'report.submitBtn')}</span>
                 </button>
               </div>
             </form>
           </div>
 
           <!-- Right: Tracking Lookup & Emergency Child Safety -->
-          <div class="lg:col-span-4 space-y-5">
+          <div class="lg:col-span-4 min-w-0 space-y-5">
             <!-- Status Lookup Card -->
             <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
               <h3 class="font-display font-bold text-base text-navy-900 flex items-center gap-2">
@@ -168,14 +169,10 @@ window.ReportView = (function () {
                 <span>${window.t('report.lookupTitle')}</span>
               </h3>
               <form id="report-lookup-form" class="mt-3 flex gap-2">
-                <input id="report-lookup-input" type="text" value="${esc(state.lookupQuery || '')}" placeholder="${esc(window.t('report.lookupPlaceholder'))}" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase focus:border-navy-700 focus:outline-none" />
+                <input id="report-lookup-input" required maxlength="64" type="text" value="${esc(state.lookupQuery || '')}" placeholder="${esc(window.t('report.lookupPlaceholder'))}" class="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono uppercase focus:border-navy-700 focus:outline-none" />
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold shrink-0">${window.t('report.lookupBtn')}</button>
               </form>
-              <div id="report-lookup-result">${renderLookupResult(state.lookupResult)}</div>
-              <div class="mt-3 text-[11px] text-slate-400">
-                Sample IDs: <button type="button" data-sample-track="SC-IND-2026-1042" class="font-mono underline hover:text-navy-700">SC-IND-2026-1042</button>,
-                <button type="button" data-sample-track="SC-IND-2026-1021" class="font-mono underline hover:text-navy-700">SC-IND-2026-1021</button>
-              </div>
+              <div id="report-lookup-result" role="status">${renderLookupResult(state.lookupResult)}</div>
             </div>
 
             <!-- Immediate Safety Helpline Box -->
@@ -205,5 +202,5 @@ window.ReportView = (function () {
     `;
   }
 
-  return { render };
+  return { render, renderLookupResult };
 })();

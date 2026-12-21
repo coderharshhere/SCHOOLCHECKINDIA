@@ -20,7 +20,7 @@ window.Store = (function () {
     { email: 'reviewer@schoolcheck.gov.in', password: 'Review@2026', name: 'Rajesh Verma', role: 'reviewer', title: 'District Audit Reviewer' }
   ];
 
-  let mode = 'local'; // 'local' | 'firebase'
+  let mode = 'local'; // 'local' | 'firebase' | 'offline' (read-only)
   let fb = null;
   let schoolsCache = [];
   let schoolsById = new Map();
@@ -36,7 +36,7 @@ window.Store = (function () {
     if (l.includes('nur') || l.includes('pre')) groups.push('Nursery/Pre-Primary');
     if (l.includes('primary')) groups.push('Primary');
     if (l.includes('middle')) groups.push('Middle');
-    if (l.includes('sr.secondary') || l.includes('sr. secondary') || l.includes('sarvodaya sr')) {
+    if (l.includes('sr.secondary') || l.includes('sr. secondary') || l.includes('sarvodaya sr') || l.includes('senior secondary')) {
       groups.push('Senior Secondary');
     } else if (l.includes('secondary')) {
       groups.push('Secondary');
@@ -220,7 +220,7 @@ window.Store = (function () {
     const pincode = r[11] || '';
 
     const niceDist = sarasDistrict
-      ? sarasDistrict.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase()).replace(/\s+Delhi$/i, '')
+      ? sarasDistrict.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase()).replace(/^(?!New Delhi$)(.+) Delhi$/i, '$1')
       : 'Delhi';
 
     return {
@@ -382,6 +382,7 @@ window.Store = (function () {
   }
 
   function saveOverrides() {
+    if (mode !== 'local') return;
     try {
       localStorage.setItem(LS_OVERRIDES, JSON.stringify(overridesMap));
       localStorage.setItem(LS_CUSTOM, JSON.stringify(customSchools));
@@ -389,8 +390,11 @@ window.Store = (function () {
     } catch (_) {}
   }
 
-  function saveReports() {
-    try { localStorage.setItem(LS_REPORTS, JSON.stringify(reportsCache)); } catch (_) {}
+  function saveReports(next = reportsCache) {
+    if (mode !== 'local') return;
+    try { localStorage.setItem(LS_REPORTS, JSON.stringify(next)); }
+    catch { throw new Error('Browser storage full or disabled. Try a smaller attachment.'); }
+    reportsCache = next;
   }
 
   function hasValidFirebaseConfig() {
@@ -399,67 +403,48 @@ window.Store = (function () {
       cfg &&
       cfg.USE_FIREBASE === true &&
       cfg.firebaseConfig &&
-      cfg.firebaseConfig.apiKey &&
-      !cfg.firebaseConfig.apiKey.includes('YOUR_')
+      ['apiKey', 'authDomain', 'projectId', 'appId'].every(key =>
+        cfg.firebaseConfig[key] && !cfg.firebaseConfig[key].includes('YOUR_'))
     );
   }
 
-  async function initFirebase() {
-    const cfg = window.SCHOOLCHECK_CONFIG;
-    const ver = cfg.FIREBASE_VERSION || '10.12.2';
-    const [appMod, fsMod, authMod] = await Promise.all([
-      import(`https://www.gstatic.com/firebasejs/${ver}/firebase-app.js`),
-      import(`https://www.gstatic.com/firebasejs/${ver}/firebase-firestore.js`),
-      import(`https://www.gstatic.com/firebasejs/${ver}/firebase-auth.js`)
-    ]);
-    const app = appMod.initializeApp(cfg.firebaseConfig);
-    const db = fsMod.getFirestore(app);
-    const auth = authMod.getAuth(app);
-    fb = { db, auth, fsMod, authMod, collections: cfg.collections };
-    mode = 'firebase';
-
-    // Always start from local Delhi dataset for instant speed, then overlay Firestore verified docs
-    const snap = await fsMod.getDocs(fsMod.collection(db, cfg.collections.schools));
-    snap.forEach((docSnap) => {
-      const data = docSnap.data();
-      overridesMap[data.id] = data;
-    });
-    rebuildIndex();
-
-    await new Promise((resolve) => {
-      const unsub = authMod.onAuthStateChanged(auth, async (user) => {
-        if (user) {
-          let role = 'reviewer';
-          try {
-            const roleDoc = await fsMod.getDoc(fsMod.doc(db, cfg.collections.adminRoles, user.uid));
-            if (roleDoc.exists()) role = roleDoc.data().role || 'reviewer';
-          } catch (_) {}
-          authUser = { uid: user.uid, email: user.email, name: user.displayName || user.email, role, title: role === 'admin' ? 'Administrator' : 'Verification Reviewer' };
-          await refreshReportsFromFirebase();
-        } else {
-          authUser = null;
-        }
-        unsub();
-        resolve();
-      });
-    });
+  async function signInStaff(user) {
+    const { db, auth, fsMod, authMod, collections } = fb;
+    try {
+      const doc = await fsMod.getDoc(fsMod.doc(db, collections.adminRoles, user.uid));
+      const role = doc.exists() ? doc.data().role : null;
+      if (auth.currentUser?.uid !== user.uid || !['admin', 'reviewer'].includes(role)) throw new Error('A staff role is required.');
+      authUser = { uid: user.uid, email: user.email, name: user.displayName || user.email, role,
+        title: role === 'admin' ? 'Administrator' : 'Verification Reviewer' };
+      await refreshReportsFromFirebase();
+      if (!authUser || authUser.uid !== user.uid) throw new Error('Staff session ended.');
+      return authUser;
+    } catch (err) {
+      authUser = null;
+      reportsCache = [];
+      await authMod.signOut(auth);
+      throw err;
+    }
   }
 
   async function refreshReportsFromFirebase() {
     if (mode !== 'firebase' || !authUser) return;
-    try {
-      const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, fb.collections.reports));
-      reportsCache = snap.docs.map((d) => d.data()).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
-    } catch (_) {
-      reportsCache = [];
+    const uid = authUser.uid;
+    const snap = await fb.fsMod.getDocs(fb.fsMod.collection(fb.db, fb.collections.reports));
+    if (authUser?.uid === uid) {
+      reportsCache = snap.docs.map(d => ({ ...d.data(), id: d.id }))
+        .sort((a, b) => String(b.submittedAt || '').localeCompare(String(a.submittedAt || '')));
     }
   }
 
   function updateSourcePill() {
+    if (typeof document === 'undefined') return;
     const pill = document.getElementById('data-source-pill');
     if (!pill) return;
     const total = schoolsCache.length.toLocaleString('en-IN');
-    if (mode === 'firebase') {
+    if (mode === 'offline') {
+      pill.textContent = 'Offline • Directory only';
+    } else if (mode === 'firebase') {
       pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Firebase • ${total} Delhi</span>`;
     } else {
       pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>DoE + SARAS • ${total}</span>`;
@@ -467,14 +452,38 @@ window.Store = (function () {
   }
 
   async function init() {
-    loadLocalState();
+    const live = window.SCHOOLCHECK_CONFIG?.USE_FIREBASE === true;
+    if (!live && typeof document !== 'undefined') loadLocalState();
     rebuildIndex();
-    if (hasValidFirebaseConfig()) {
+    if (live) {
+      // Never mix demo credentials, reports or edits into a live session.
+      mode = 'offline';
+      let timer;
       try {
-        await initFirebase();
+        if (!hasValidFirebaseConfig()) throw new Error('Incomplete Firebase settings');
+        fb = await Promise.race([window.connectFirebase(window.SCHOOLCHECK_CONFIG), new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Firebase connection timed out')), 10000);
+        })]);
+        fb.schools.forEach(doc => {
+          const data = { ...doc.data(), id: doc.id };
+          if (schoolsById.has(doc.id)) overridesMap[doc.id] = data;
+          else if (data.name && data.recognition && data.safety) customSchools.push(data);
+        });
+        fb.trash.forEach(doc => deletedIds.add(doc.id));
+        rebuildIndex();
+        mode = 'firebase';
+        fb.authMod.onAuthStateChanged(fb.auth, user => {
+          if (authUser && authUser.uid !== user?.uid) {
+            authUser = null;
+            reportsCache = [];
+            window.dispatchEvent(new Event('schoolcheck-signout'));
+          }
+        });
+        if (fb.auth.currentUser) await signInStaff(fb.auth.currentUser);
       } catch (err) {
-        console.warn('Firebase init failed, continuing with local Delhi dataset:', err);
-        mode = 'local';
+        console.warn('Firebase connection or staff session unavailable:', err);
+      } finally {
+        clearTimeout(timer);
       }
     }
     updateSourcePill();
@@ -512,6 +521,18 @@ window.Store = (function () {
     const q = (trackingId || '').trim().toUpperCase();
     return reportsCache.find((r) => String(r.id).toUpperCase() === q) || null;
   }
+  async function lookupStatus(trackingId) {
+    const id = trackingId.trim().toUpperCase();
+    if (mode === 'offline') throw new Error('Tracking is offline.');
+    if (mode === 'local') {
+      const report = getReportById(id);
+      return report ? { id, status: report.status } : null;
+    }
+    if (!hasTrackingId(id)) return null;
+    const snap = await fb.fsMod.getDocFromServer(fb.fsMod.doc(fb.db, fb.collections.status, id));
+    return snap.exists() ? { id, status: snap.data().status } : null;
+  }
+
   function getPendingReportsCount() {
     return reportsCache.filter((r) => r.status === 'Under Verification').length;
   }
@@ -523,15 +544,9 @@ window.Store = (function () {
     const p = password || '';
     if (mode === 'firebase') {
       const cred = await fb.authMod.signInWithEmailAndPassword(fb.auth, e, p);
-      let role = 'reviewer';
-      try {
-        const roleDoc = await fb.fsMod.getDoc(fb.fsMod.doc(fb.db, fb.collections.adminRoles, cred.user.uid));
-        if (roleDoc.exists()) role = roleDoc.data().role || 'reviewer';
-      } catch (_) {}
-      authUser = { uid: cred.user.uid, email: cred.user.email, name: cred.user.displayName || cred.user.email, role, title: role === 'admin' ? 'Chief Verification Officer (Admin)' : 'Verification Reviewer' };
-      await refreshReportsFromFirebase();
-      return authUser;
+      return signInStaff(cred.user);
     }
+    if (mode !== 'local') throw new Error('Staff sign-in is offline.');
     const found = DEMO_ACCOUNTS.find((a) => a.email.toLowerCase() === e && a.password === p);
     if (!found) throw new Error('Invalid email or password. Use one of the demo accounts listed below.');
     authUser = { email: found.email, name: found.name, role: found.role, title: found.title };
@@ -542,7 +557,8 @@ window.Store = (function () {
   async function logout() {
     if (mode === 'firebase') await fb.authMod.signOut(fb.auth);
     authUser = null;
-    localStorage.removeItem(LS_AUTH);
+    if (mode === 'local') localStorage.removeItem(LS_AUTH);
+    else reportsCache = [];
   }
 
   async function saveSchool(schoolData) {
@@ -575,21 +591,13 @@ window.Store = (function () {
   }
 
   async function deleteSchool(schoolId) {
-    if (mode === 'firebase') {
-      await fb.fsMod.deleteDoc(fb.fsMod.doc(fb.db, fb.collections.schools, schoolId));
-    }
-    if (customSchools.some((c) => c.id === schoolId)) {
-      customSchools = customSchools.filter((c) => c.id !== schoolId);
-      delete overridesMap[schoolId];
-    } else {
-      deletedIds.add(schoolId);
-    }
-    saveOverrides();
-    rebuildIndex();
-    updateSourcePill();
+    return bulkDeleteSchools([schoolId]);
   }
 
   async function restoreSchool(schoolId) {
+    if (mode === 'firebase') {
+      await fb.fsMod.deleteDoc(fb.fsMod.doc(fb.db, fb.collections.trash, schoolId));
+    }
     deletedIds.delete(schoolId);
     saveOverrides();
     rebuildIndex();
@@ -637,24 +645,21 @@ window.Store = (function () {
   }
 
   async function bulkDeleteSchools(ids) {
-    const list = Array.from(new Set(ids || [])).filter(Boolean);
-    let count = 0;
-    for (const id of list) {
+    const list = [...new Set(ids || [])].filter(id => schoolsById.has(id));
+    // Keep the document and the bundled school intact while in the trash.
+    for (let i = 0; i < list.length; i += 400) {
+      const chunk = list.slice(i, i + 400);
       if (mode === 'firebase') {
-        await fb.fsMod.deleteDoc(fb.fsMod.doc(fb.db, fb.collections.schools, id));
+        const batch = fb.fsMod.writeBatch(fb.db);
+        for (const id of chunk) batch.set(fb.fsMod.doc(fb.db, fb.collections.trash, id), { deleted: true });
+        await batch.commit();
       }
-      if (customSchools.some((c) => c.id === id)) {
-        customSchools = customSchools.filter((c) => c.id !== id);
-        delete overridesMap[id];
-      } else {
-        deletedIds.add(id);
-      }
-      count++;
+      chunk.forEach(id => deletedIds.add(id));
+      saveOverrides();
+      rebuildIndex();
+      updateSourcePill();
     }
-    saveOverrides();
-    rebuildIndex();
-    updateSourcePill();
-    return count;
+    return list.length;
   }
 
   async function deleteLegalCase(schoolId, caseId) {
@@ -684,14 +689,19 @@ window.Store = (function () {
 
   async function deleteReport(reportId) {
     if (mode === 'firebase') {
-      await fb.fsMod.deleteDoc(fb.fsMod.doc(fb.db, fb.collections.reports, reportId));
+      const batch = fb.fsMod.writeBatch(fb.db);
+      batch.delete(fb.fsMod.doc(fb.db, fb.collections.reports, reportId));
+      batch.delete(fb.fsMod.doc(fb.db, fb.collections.status, reportId));
+      await batch.commit();
     }
-    reportsCache = reportsCache.filter((r) => r.id !== reportId);
-    if (mode === 'local') saveReports();
+    const next = reportsCache.filter(r => r.id !== reportId);
+    if (mode === 'local') saveReports(next);
+    else reportsCache = next;
   }
 
   function getAdminStats() {
-    const deletedList = [];
+    const deletedList = customSchools.filter(s => deletedIds.has(s.id))
+      .map(s => ({ id: s.id, name: s.name, schoolId: s.schoolId, source: 'Custom' }));
     const rawRows = window.DELHI_ROWS || [];
     for (let i = 0; i < rawRows.length; i++) {
       const sid = `dl-${rawRows[i][0] || rawRows[i][21]}`;
@@ -721,6 +731,7 @@ window.Store = (function () {
   }
 
   async function importBackupJSON(jsonText) {
+    if (mode !== 'local') throw new Error('Backup import is available only for demo data.');
     const parsed = JSON.parse(jsonText);
     if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON backup file.');
     if (parsed.overrides && typeof parsed.overrides === 'object') {
@@ -817,9 +828,14 @@ window.Store = (function () {
   }
 
   async function submitReport(payload) {
-    const rand = Math.floor(1050 + Math.random() * 8900);
+    if (mode === 'offline') throw new Error('Report service is offline.');
+    if (payload.description.trim().length < 15 || payload.description.length > 5000) {
+      throw new Error('Use 15 to 5,000 characters for your description.');
+    }
+    const rand = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
     const report = {
-      id: `SC-IND-2026-${rand}`,
+      id: `SC-IND-${new Date().getFullYear()}-${rand}`,
       schoolId: payload.schoolId || null,
       schoolName: payload.schoolName,
       category: payload.category,
@@ -834,14 +850,24 @@ window.Store = (function () {
       adminNote: 'Awaiting review by Verification Officer.'
     };
     if (mode === 'firebase') {
-      await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, fb.collections.reports, report.id), report);
-    }
-    reportsCache.unshift(report);
-    if (mode === 'local') saveReports();
-    return report;
+      await writeReport(report);
+      if (authUser) reportsCache.unshift(report);
+    } else saveReports([report, ...reportsCache]);
+    return { id: report.id, status: report.status };
   }
 
-  async function updateReportStatus(reportId, newStatus, adminNote, publishToSchool = false) {
+  const hasTrackingId = id => /^SC-IND-[0-9]{4}-[A-F0-9]{32}$/.test(id);
+
+  async function writeReport(report) {
+    const batch = fb.fsMod.writeBatch(fb.db);
+    batch.set(fb.fsMod.doc(fb.db, fb.collections.reports, report.id), report);
+    if (hasTrackingId(report.id)) {
+      batch.set(fb.fsMod.doc(fb.db, fb.collections.status, report.id), { status: report.status });
+    }
+    await batch.commit();
+  }
+
+  async function updateReportStatus(reportId, newStatus, adminNote, publicSummary = '') {
     const report = reportsCache.find((r) => r.id === reportId);
     if (!report) throw new Error('Report not found');
     const updated = {
@@ -851,20 +877,19 @@ window.Store = (function () {
       reviewedBy: authUser?.name || 'Verification Officer',
       reviewedAt: new Date().toISOString().slice(0, 10)
     };
-    if (mode === 'firebase') {
-      await fb.fsMod.setDoc(fb.fsMod.doc(fb.db, fb.collections.reports, updated.id), updated);
-    }
-    reportsCache = reportsCache.map((r) => (r.id === reportId ? updated : r));
-    if (mode === 'local') saveReports();
+    if (mode === 'firebase') await writeReport(updated);
+    const next = reportsCache.map(r => r.id === reportId ? updated : r);
+    if (mode === 'local') saveReports(next);
+    else reportsCache = next;
 
-    if (publishToSchool && newStatus === 'Verified' && report.schoolId) {
+    // Only a separately authored public summary may appear on the profile.
+    // Never copy report descriptions, attachments, contact details or tracking IDs.
+    if (newStatus === 'Verified' && report.schoolId && publicSummary && report.category !== 'Child Safety / POCSO Concern') {
       const school = getSchoolById(report.schoolId);
       if (school) {
         const tipEntry = {
-          id: 'tip-' + Date.now(),
-          date: updated.reviewedAt,
-          category: report.category,
-          summary: `${report.description.slice(0, 180)}${report.description.length > 180 ? '…' : ''} (Verified ref: ${report.id})`
+          id: 'tip-' + Date.now(), date: updated.reviewedAt,
+          category: 'Verified update', summary: publicSummary.trim().slice(0, 300)
         };
         await saveSchool({ ...school, verifiedTips: [tipEntry, ...(school.verifiedTips || [])] });
       }
@@ -904,12 +929,16 @@ window.Store = (function () {
   return {
     init,
     getMode,
+    // Leave room for Base64 expansion and report fields in a single Firestore document.
+    attachmentLimit: () => mode === 'local' ? 5 * 1024 * 1024 : 600 * 1024,
+    mapLevelToFilterGroups,
     getSchools,
     getSchoolById,
     getMeta,
     getPublicRecordsForSchool,
     getReports,
     getReportById,
+    lookupStatus,
     getPendingReportsCount,
     getCurrentUser,
     getDemoAccounts,
