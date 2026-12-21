@@ -44,58 +44,6 @@ window.AdminView = (function () {
     });
   }
 
-  function renderLogin() {
-    const isFb = window.Store.getMode() === 'firebase';
-    const demos = window.Store.getDemoAccounts();
-
-    return `
-      <div class="view-enter max-w-md mx-auto px-4 py-14">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-panel p-7 sm:p-8">
-          <div class="w-12 h-12 rounded-2xl bg-navy-800 text-white flex items-center justify-center mb-4">
-            <i data-lucide="shield-check" class="w-6 h-6 text-emerald-400"></i>
-          </div>
-          <h1 class="font-display font-extrabold text-2xl text-navy-900">Super Admin Panel Login</h1>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">Sign in via ${isFb ? 'Firebase Authentication' : 'Local Super Admin Demo Auth'} to view, edit, bulk-update, import/export, and manage all 7,846 Delhi school records.</p>
-
-          <form id="admin-login-form" class="mt-6 space-y-4">
-            <div>
-              <label for="admin-email" class="block text-xs font-bold text-slate-700 mb-1">Official Email</label>
-              <input id="admin-email" type="email" required placeholder="admin@schoolcheck.gov.in" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-navy-700 focus:outline-none" />
-            </div>
-            <div>
-              <label for="admin-password" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-              <input id="admin-password" type="password" required placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-navy-700 focus:outline-none" />
-            </div>
-            <div id="admin-login-error" class="hidden rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 font-medium"></div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm shadow-sm transition-colors">
-              Sign In to Super Admin Panel
-            </button>
-          </form>
-
-          ${!isFb ? `
-            <div class="mt-6 pt-5 border-t border-slate-200">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">One-Click Demo Credentials</div>
-              <div class="space-y-2">
-                ${demos.map((d) => `
-                  <button type="button" data-demo-fill-email="${esc(d.email)}" data-demo-fill-pass="${esc(d.password)}" class="w-full text-left rounded-xl border border-slate-200 bg-slate-50 hover:bg-navy-50 hover:border-navy-200 px-3.5 py-2.5 transition-colors">
-                    <div class="flex items-center justify-between">
-                      <span class="text-xs font-bold text-navy-900">${esc(d.title)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${d.role === 'admin' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${d.role === 'admin' ? 'SUPER ADMIN' : esc(d.role)}</span>
-                    </div>
-                    <div class="text-[11px] font-mono text-slate-500 mt-0.5">${esc(d.email)} / ${esc(d.password)}</div>
-                  </button>
-                `).join('')}
-              </div>
-              <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-3 leading-relaxed">
-                <strong>Local Mode Note:</strong> Edits save in your browser storage. Enable Firebase in <code>js/firebase-config.js</code> for live multi-user cloud admin security.
-              </p>
-            </div>
-          ` : ''}
-        </div>
-      </div>
-    `;
-  }
-
   function renderSchoolsTab(user, state) {
     const allSchools = window.Store.getSchools();
     const filtered = getAdminFilteredSchools(state);
@@ -399,74 +347,6 @@ window.AdminView = (function () {
     `;
   }
 
-  function renderReportsTab(state) {
-    const allReports = window.Store.getReports();
-    const filter = state.adminReportFilter || 'All';
-    const reports = filter === 'All' ? allReports : allReports.filter((r) => r.status === filter);
-
-    return `
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 class="font-display font-bold text-base text-navy-900">Parent Tip-Off Review Queue (${reports.length} / ${allReports.length})</h3>
-            <p class="text-xs text-slate-500">Keep reports private. A separate public summary is optional for verified non-safety reports.</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5 text-xs">
-            ${['All', 'Under Verification', 'Verified', 'Rejected'].map((st) => `
-              <button type="button" data-admin-report-filter="${st}" class="px-3 py-1.5 rounded-full font-semibold border ${filter === st ? 'bg-navy-800 text-white border-navy-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${st}</button>
-            `).join('')}
-          </div>
-        </div>
-        ${reports.length === 0 ? `<div class="p-8 text-center text-sm text-slate-500">No reports in this category yet.</div>` : `
-          <div class="divide-y divide-slate-100">
-            ${reports.map((r) => {
-              const badge = r.status === 'Verified'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : r.status === 'Rejected'
-                ? 'bg-slate-100 text-slate-700 border-slate-200'
-                : 'bg-amber-50 text-amber-800 border-amber-200';
-              return `
-                <div class="p-5 sm:p-6 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-mono font-bold text-xs text-navy-900">${esc(r.id)}</span>
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badge}">${esc(r.status)}</span>
-                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-navy-50 text-navy-800">${esc(r.category)}</span>
-                    </div>
-                    <span class="text-xs text-slate-400">Submitted ${window.UI.formatDate(r.submittedAt)}</span>
-                  </div>
-                  <div>
-                    <div class="font-bold text-sm text-navy-900">${esc(r.schoolName)}</div>
-                    <p class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">${esc(r.description)}</p>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
-                    <span><strong>Reporter:</strong> ${esc(r.reporterName)} ${r.anonymous ? '(Anonymous)' : `• ${esc(r.reporterContact)}`}</span>
-                    ${r.evidenceFileName ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium"><i data-lucide="paperclip" class="w-3 h-3"></i>${esc(r.evidenceFileName)}</span>` : ''}
-                  </div>
-                  ${/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(r.evidencePreview)
-                    ? `<img src="${esc(r.evidencePreview)}" alt="Submitted evidence preview" class="h-24 w-auto rounded-lg border border-slate-200 object-cover" />`
-                    : /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(r.evidencePreview)
-                    ? `<a class="underline text-sm" href="${esc(r.evidencePreview)}" download="evidence.pdf">Download attached PDF</a>` : ''}
-                  <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
-                    <div class="text-xs text-slate-500"><strong>Note:</strong> ${esc(r.adminNote || '—')}</div>
-                    <div class="flex flex-wrap gap-2">
-                      <button type="button" data-review-report="${esc(r.id)}" data-review-action="Verified" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Verify
-                      </button>
-                      <button type="button" data-review-report="${esc(r.id)}" data-review-action="Under Verification" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">Hold</button>
-                      <button type="button" data-review-report="${esc(r.id)}" data-review-action="Rejected" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700 text-xs font-semibold">Reject</button>
-                      ${window.Store.getCurrentUser()?.role === 'admin' ? `<button type="button" data-delete-report="${esc(r.id)}" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Delete</button>` : ''}
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `}
-      </div>
-    `;
-  }
-
   function renderAuditTab() {
     const stats = window.Store.getAdminStats();
     const overrideRows = stats.overrideIds.map((id) => ({ id, data: stats.overridesMap[id] }));
@@ -546,23 +426,10 @@ window.AdminView = (function () {
               <span>.CSV</span>
             </button>
             <button type="button" id="admin-export-json-tab-btn" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold shadow-sm">
-              <span class="inline-flex items-center gap-2"><i data-lucide="database" class="w-4 h-4"></i> Download Edits & Reports Backup (${stats.overrideCount} edits, ${stats.customCount} custom)</span>
+              <span class="inline-flex items-center gap-2"><i data-lucide="database" class="w-4 h-4"></i> Download School Edits Backup (${stats.overrideCount} edits, ${stats.customCount} custom)</span>
               <span>.JSON</span>
             </button>
           </div>
-        </div>
-
-        <!-- Import Backup JSON -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-6 space-y-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5"></i></div>
-            <div>
-              <h3 class="font-display font-bold text-base text-navy-900">Restore / Import JSON Backup (local demo only)</h3>
-              <p class="text-xs text-slate-500">Merge a previously exported <code>schoolcheck-india-backup-*.json</code> file back into the panel.</p>
-            </div>
-          </div>
-          <input ${window.Store.getMode() !== 'local' ? 'disabled title="Local demo only"' : ''} id="admin-import-json-input"  type="file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-navy-800 file:text-white file:font-semibold hover:file:bg-navy-700 cursor-pointer" />
-          <div id="admin-import-status" class="hidden text-xs rounded-xl p-3 border"></div>
         </div>
 
         <!-- Bulk CSV Updater -->
@@ -1049,19 +916,13 @@ window.AdminView = (function () {
 
   function render(state) {
     const user = window.Store.getCurrentUser();
-    if (window.Store.getMode() === 'offline') {
-      return '<p class="p-8 text-center">Staff sign-in is offline. Reload to reconnect to Firebase.</p>';
-    }
-    if (!user) return renderLogin();
+    if (!user) return '<section class="max-w-xl mx-auto my-12 p-8 bg-white shadow-card rounded-2xl"><h1 class="text-2xl font-bold">Super Admin</h1><p class="my-4">Sign in with the authorised owner account to manage schools and resolve objections.</p><a class="inline-flex bg-navy-800 text-white rounded-xl px-4 py-3" href="' + window.Community.origin + '/?view=admin">Open Super Admin panel →</a></section>';
 
     const schools = window.Store.getSchools();
-    const reports = window.Store.getReports();
     const stats = window.Store.getAdminStats();
-    const pendingReports = reports.filter((r) => r.status === 'Under Verification').length;
     const activeCases = schools.reduce((sum, s) => sum + (s.legalCases || []).filter((c) => c.status === 'Ongoing').length, 0);
     const cbseCount = schools.filter((s) => s.board === 'CBSE').length;
     const tab = state.adminTab || 'schools';
-    const isFb = window.Store.getMode() === 'firebase';
 
     return `
       <div class="view-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7">
@@ -1070,7 +931,7 @@ window.AdminView = (function () {
           <div>
             <div class="flex flex-wrap items-center gap-2 mb-1.5">
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">${user.role === 'admin' ? 'SUPER ADMIN' : esc(user.role)}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${isFb ? 'bg-sky-500/20 text-sky-200 border border-sky-400/30' : 'bg-amber-500/20 text-amber-200 border border-amber-400/30'}">${isFb ? 'Firebase Cloud Sync' : 'Local Browser Storage'}</span>
+              <a class="text-sm underline" href="/?view=admin">Moderation &amp; appeals</a>
               <span class="text-xs text-slate-300">${esc(user.name)} (${esc(user.email)})</span>
             </div>
             <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Super Admin Command Center</h1>
@@ -1080,11 +941,6 @@ window.AdminView = (function () {
             <button type="button" id="admin-export-btn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup JSON
             </button>
-            ${!isFb ? `
-              <button type="button" id="admin-reset-demo-btn" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/30 text-xs font-semibold inline-flex items-center gap-1.5">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Edits
-              </button>
-            ` : ''}
             <button type="button" id="admin-logout-btn" class="px-3.5 py-2 rounded-xl bg-white text-navy-900 hover:bg-slate-100 text-xs font-bold inline-flex items-center gap-1.5">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
             </button>
@@ -1114,8 +970,7 @@ window.AdminView = (function () {
             <div class="font-display font-extrabold text-xl text-navy-900 mt-0.5">${activeCases}</div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card">
-            <div class="text-[11px] font-medium text-slate-500">Pending Tips</div>
-            <div class="font-display font-extrabold text-xl text-sky-700 mt-0.5">${pendingReports}</div>
+            <a href="/?view=admin">Review objections →</a>
           </div>
         </div>
 
@@ -1126,10 +981,6 @@ window.AdminView = (function () {
           </button>
           <button type="button" data-admin-tab="cases" class="profile-tab ${tab === 'cases' ? 'active font-bold text-navy-900' : 'text-slate-500 font-semibold'} px-4 py-3 text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="gavel" class="w-4 h-4"></i> Legal & POCSO
-          </button>
-          <button type="button" data-admin-tab="reports" class="profile-tab ${tab === 'reports' ? 'active font-bold text-navy-900' : 'text-slate-500 font-semibold'} px-4 py-3 text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
-            <i data-lucide="inbox" class="w-4 h-4"></i> Tip-Off Queue
-            ${pendingReports ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">${pendingReports}</span>` : ''}
           </button>
           <button type="button" data-admin-tab="audit" class="profile-tab ${tab === 'audit' ? 'active font-bold text-navy-900' : 'text-slate-500 font-semibold'} px-4 py-3 text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
             <i data-lucide="history" class="w-4 h-4"></i> Edits & Trash (${stats.overrideCount + stats.deletedCount})
@@ -1142,7 +993,6 @@ window.AdminView = (function () {
         <div>
           ${tab === 'schools' ? renderSchoolsTab(user, state)
             : tab === 'cases' ? renderCasesTab()
-            : tab === 'reports' ? renderReportsTab(state)
             : tab === 'audit' ? renderAuditTab()
             : renderDataToolsTab()}
         </div>

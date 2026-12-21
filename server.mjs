@@ -22,6 +22,7 @@ const snapshot = Store.getMeta().asOfDate;
 const html = read('index.html').replace('data-ratings="local"', 'data-ratings="shared"');
 // Serve only the app shell and its own static assets, never the DB or working tree.
 const assets = new Map([['/', html], ['/index.html', html]]);
+assets.set('/google3f4eb8856839a5d4.html', read('google3f4eb8856839a5d4.html'));
 for (const [, path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) {
   assets.set('/' + path, read(path));
 }

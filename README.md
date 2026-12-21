@@ -4,7 +4,26 @@ SchoolCheck India helps parents search and compare Delhi schools, inspect public
 
 The bundled **19 December 2026** snapshot has 6,338 Delhi DoE rows and 2,256 CBSE SARAS rows. Of the CBSE entries, 748 are matched and 1,508 appear separately. The result is **7,846 directory profiles**. Unmatched entries may refer to the same campus. The public records snapshot is dated **20 December 2026**. An unknown field says nothing about safety or wrongdoing.
 
-## Start the portal
+## Production
+
+The [public directory](https://coderharshhere.github.io/SCHOOLCHECKINDIA/) reads the [community service](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/) without credentials. GitHub Pages serves the directory snapshot. The separate service hosts accounts, shared ratings, school edits, public documents, votes and private cases. You can browse both anonymously. When the service is unavailable, the directory remains searchable and shows snapshot data. Previous local edits and private reports are never uploaded.
+
+- [Add a record](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=submit) after signing in with ChatGPT. Choose **Private concern** for sensitive or child safety matters. Only the submitting account and the owner can read those reports. Signing in and contributing creates a member record. Contributors' email addresses are available to the owner.
+- Public submissions appear immediately after the author accepts the undertaking and confirms publication. The author is responsible for redacting the text, image, PDF and metadata. The service checks signatures, media types and size (3 MiB), rejects some active PDF features and uses random, private object keys. It does not perform antivirus scans, OCR or reliable identity redaction. Treat files as untrusted. Use the report link for privacy concerns.
+- Public support counts once per eligible account. Changes replace the current vote. Authors, the owner and approved school representatives cannot vote on their own cases. Blocked voters are excluded. A live tally of at least three votes and at least two-thirds support lists a community item on a profile. Falling below that threshold removes it from the supported section. Community opinions do not change official recognition, legal records or safety scores. Separate accounts are not proof of distinct people.
+- [School Helper](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=helper) takes a private authorisation letter. The owner should confirm the letter using an independently obtained school contact before granting access. Approved representatives can object on their school's records. A public response stops voting and marks the allegation unproven pending review.
+- [Super Admin](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=admin) can accept, reject or hide records, verify representatives, block or unblock contributors and edit schools. A decision reason is mandatory. Rejected items remain labelled in the public history unless hidden. Hide sensitive or unlawful uploads promptly. Blocking stops contributions and excludes votes. It does not automatically delete posts or files. Review activity, private reports and flagged items regularly.
+- Each account can update or remove its 1–5 star rating for a school. Ratings are independent of the document vote. Neither is a government determination.
+
+### Hosting and operation
+
+The Worker in `community/` relies on the Sites authentication boundary. Only run it behind the trusted dispatch layer that supplies the account ID and email. Never expose it on an origin where callers can set these headers. Bind D1 as `DB`, R2 as `BUCKET` and the owner's sign-in email as the server-only secret `PORTAL_OWNER_EMAIL`. No client password, local storage value or posted role authorises an administrator. Protect the owner account with MFA and review permissions when ownership changes.
+
+Run `cd community && node build.mjs` to generate the Worker from the directory. The hosted source uses the same files with an adjacent `portal/` copy of the directory shell, CSS and JS. Deploy the generated ES module with the schema migrations under `community/drizzle/`. Keep both deployments in sync after changes, including school data changes. The site URL is configured in `js/community.js` and the directory navigation. Restrict anonymous cross-origin reads to the configured directory origin. All writes use same-origin multipart POST and the X-SchoolCheck header.
+
+Public Worker routes include `/api/health`, `/api/schools`, `/api/schools/{id}`, `/api/schools/{id}/records` (snapshot only), `/api/changes`, `/api/ratings` and `/api/list?school=dl-1001153`. Add `&profile=1` for supported, accepted and disputed posts. Page numbers start at zero. Public responses exclude proof documents, account IDs and private reports. Account actions are implemented in `community/service.mjs`. Monitor abuse, establish retention and removal procedures and review privacy obligations before soliciting sensitive evidence.
+
+## Start the local directory
 
 Use Node.js 22.13+ with built-in SQLite (Node 24 recommended). From the repository root run
 
@@ -16,8 +35,8 @@ Open [the directory](http://127.0.0.1:8080/) or [a school profile](http://127.0.
 
 | Hosting | Ratings | Directory | Admin and parent reports |
 | --- | --- | --- | --- |
-| Node server | Shared SQLite averages and counts | Bundled search and HTTP API | Browser demo by default, optional Firebase |
-| Static hosting including GitHub Pages | Private to the current browser | Bundled search | Browser demo by default, optional Firebase |
+| Node server | Shared SQLite averages and counts | Bundled search and HTTP API | Hosted service links only |
+| Local static preview | Private to the current browser | Bundled search | Hosted service links only |
 
 For static previews, `python -m http.server 8080` also works. Keep any SQLite database outside the static document root. To publish shared ratings, run **one Node instance with persistent disk**, set `HOST` and `PORT` as required by the host, and serve the site root and `/api` together over HTTPS. Defaults are `127.0.0.1` and `8080`. Set `RATINGS_DB` to an absolute file on the persistent volume. Otherwise the server stores votes in `~/.schoolcheck-india/ratings.sqlite`. Restart after updating the bundled files. Back up the database using a SQLite-aware backup tool.
 
@@ -28,9 +47,9 @@ For static previews, `python -m http.server 8080` also works. Keep any SQLite da
 - Compare up to three schools. Selections persist in the browser. Distances use a mapped PIN reference point and school coordinates. They are straight-line distances. Missing or questionable coordinates show as unavailable.
 - Check the [UDISE+ directory](https://kys.udiseplus.gov.in/) or [CBSE SARAS](https://saras.cbse.gov.in/SARAS/AffiliatedList/ListOfSchdirReport) directly for current information. These links open official lookup pages. This project does not automatically refresh government records.
 
-## HTTP API
+## Local Node HTTP API
 
-The server reads the repository snapshot independently of browser edits or Firebase overlays. School-linked records include fee orders, CBSE history and register matches only. The anonymised child-safety dataset stays separate. The API never serves private reports, staff accounts or voter identifiers.
+The server reads the repository snapshot independently of browser edits or hosted edits. School-linked records include fee orders, CBSE history and register matches only. The anonymised child-safety dataset stays separate. The API never serves private reports, staff accounts or voter identifiers.
 
 | Method and path | Result |
 | --- | --- |
@@ -46,36 +65,12 @@ Use the cookie from `GET /api/ratings` and send `X-SchoolCheck: rating` for chan
 
 The shared server identifies a browser with a random HttpOnly, SameSite cookie lasting up to one year. It stores a hash of that token with each vote. Clearing cookies, using another browser or cookie expiry creates a separate identity and loses control over the old vote. Counts are **browser votes**, with no parent identity verification. Only bundled school IDs accept shared votes. Static votes remain on the device and are never uploaded automatically. Reload to see other browsers’ latest votes.
 
-## Firebase reporting and staff setup
-
-The default `USE_FIREBASE: false` is a **local demonstration**. Demo staff credentials appear on the login screen. Reports and edits stay in browser storage and are accessible to others using that browser. Use fictional test details only. No officer receives these reports.
-
-1. Create or choose a Firebase project. Enable Firestore and email/password authentication.
-2. Register the web app, add the hosting domain and copy its public web configuration into `js/firebase-config.js`. Keep service-account keys and private credentials out of this repository.
-3. Review and deploy `firestore.rules` to this project's database. Keep the configured collection names aligned with the rules.
-4. Create staff users in Firebase Auth and set `admin_roles/{uid}` to `{"role":"admin"}` or `{"role":"reviewer"}` through a trusted admin tool. Missing roles are denied.
-5. Set `USE_FIREBASE: true`, restart the server or republish static assets, and test with non-sensitive data in a staging project. Confirm public users cannot list receipts, read reports, or write school records. Verify an officer can review a new report and the original ID shows only the updated status.
-
-Firebase adds staff edits and custom profiles in `schools` and reversible trash markers in `school_trash`. A connection failure leaves directory browsing available and disables live reports and sign-in. Browser demo credentials and edits are ignored in live mode.
-
-New submissions write a private `reports` document and a status-only `report_status` receipt together. Keep the randomly generated tracking ID private. Old four-digit Firebase tickets stay in the staff queue without public lookup. Staff notes and original reports remain private. Reviewers can write a separate public summary for eligible verified reports. Never include personal details or tracking IDs. Child safety reports cannot publish summaries through the review queue. Redact attachments before submitting them. The Firebase form accepts JPG, PNG and PDF up to 600 KB to fit an encoded attachment in a report document. The local demo accepts up to 5 MB if browser storage permits.
-
 ## Tests and source files
 
 ```sh
 npm test
 ```
 
-The Node tests start an ephemeral HTTP server, use a temporary database, render views with the real snapshots and simulate the Firebase interface. They do not contact Firebase or deploy its rules.
+The Node tests use a temporary database, render views with the real snapshots, and exercise the Worker with local SQLite and an in-memory object store. They do not send production data. The optional browser test in `tests/browser.cjs` uses Playwright with Chromium.
 
-For the optional desktop and mobile interaction test, install Playwright and Chromium in a development environment and run
-
-```sh
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium
-node tests/browser.cjs
-```
-
-Set `CHROMIUM_PATH` to use an existing Chromium executable. The browser test blocks third-party assets so it can check core interactions without a CDN connection.
-
-The SPA entry points are `index.html` and `js/app.js`. See `js/store.js` for the directory and Firebase data layer, `js/ratings.js` for voting, and `server.mjs` for the optional HTTP API. The original workbooks, JSON exports, and conversion scripts remain under `data/` and `scripts/`. The legacy fictional examples in `js/data.js` are excluded from the live page.
+The original workbooks, JSON exports and conversion scripts remain under `data/` and `scripts/`. Fictional examples in `js/data.js` are excluded from the live page. The legacy Firestore rules are unused. Keep the Google verification file at its current URL while Search Console ownership is needed.

@@ -31,9 +31,6 @@ window.APP_STATE = {
   compareIds: restoreComparison(),
   comparePincode: '110092',
   profileTab: 'overview',
-  reportSchoolId: '',
-  lastSubmittedReport: null,
-  lookupQuery: '',
   lookupResult: null,
   adminTab: 'schools',
   adminSearch: '',
@@ -41,7 +38,6 @@ window.APP_STATE = {
   adminPageSize: 25,
   adminFilters: { district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' },
   adminSelectedIds: [],
-  adminReportFilter: 'All',
   recordsTab: 'summary',
   recordsSafetyFilter: 'All',
   recordsFeeSearch: '',
@@ -98,20 +94,12 @@ window.APP_STATE = {
     });
 
     const compareCount = window.APP_STATE.compareIds.length;
-    const pendingCount = window.Store.getPendingReportsCount();
 
     ['nav-compare-badge', 'mobile-compare-badge'].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.textContent = compareCount;
       el.classList.toggle('hidden', compareCount === 0);
-    });
-
-    ['nav-admin-badge', 'mobile-admin-badge'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = pendingCount;
-      el.classList.toggle('hidden', pendingCount === 0);
     });
 
     // Floating Compare Tray (hide on Compare or Admin screens)
@@ -212,7 +200,10 @@ window.APP_STATE = {
   }
 
   function bindViewSpecificEvents() {
-    if (window.APP_STATE.route === 'profile') window.Ratings.bind(window.APP_STATE.schoolId);
+    if (window.APP_STATE.route === 'profile') {
+      window.Ratings.bind(window.APP_STATE.schoolId);
+      window.Community.bindSchool(window.APP_STATE.schoolId);
+    }
     bindSchoolSearch('compare-search', 'compare-add-select', false);
     bindSchoolSearch('rep-search', 'rep-school-select', true);
     // Homepage Instant Autocomplete & Form
@@ -391,27 +382,6 @@ window.APP_STATE = {
       window.UI.toast('Sample CSV template downloaded.', 'info');
     });
 
-    document.getElementById('admin-import-json-input')?.addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      const box = document.getElementById('admin-import-status');
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const res = await window.Store.importBackupJSON(text);
-        if (box) {
-          box.className = 'text-xs rounded-xl p-3 border bg-emerald-50 border-emerald-200 text-emerald-900';
-          box.textContent = `Imported successfully: ${res.overrides} edits, ${res.custom} custom schools, ${res.deleted} trashed, ${res.reports} reports.`;
-        }
-        window.UI.toast('Backup JSON restored!', 'success');
-        setTimeout(() => render(), 600);
-      } catch (err) {
-        if (box) {
-          box.className = 'text-xs rounded-xl p-3 border bg-red-50 border-red-200 text-red-900';
-          box.textContent = 'Import failed: ' + err.message;
-        }
-      }
-    });
-
     document.getElementById('admin-bulk-csv-input')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       const box = document.getElementById('admin-bulk-csv-status');
@@ -549,127 +519,6 @@ window.APP_STATE = {
       render();
     });
 
-    // Report View Events
-    const schoolSel = document.getElementById('rep-school-select');
-    const otherWrap = document.getElementById('rep-other-school-wrap');
-    const otherInput = document.getElementById('rep-other-school');
-    schoolSel?.addEventListener('change', () => {
-      const isOther = schoolSel.value === '__other__';
-      otherWrap?.classList.toggle('hidden', !isOther);
-      if (otherInput) otherInput.required = isOther;
-    });
-
-    const anonCheck = document.getElementById('rep-anonymous');
-    const contactFields = document.getElementById('rep-contact-fields');
-    anonCheck?.addEventListener('change', () => {
-      contactFields?.classList.toggle('hidden', anonCheck.checked);
-    });
-
-    const fileInput = document.getElementById('rep-file');
-    const filePreview = document.getElementById('rep-file-preview');
-    fileInput?.addEventListener('change', () => {
-      const file = fileInput.files?.[0];
-      filePreview?.classList.add('hidden');
-      if (!file) return;
-      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) || file.size > window.Store.attachmentLimit()) {
-        window.UI.toast('Choose a JPG, PNG or PDF within the displayed size limit.', 'error');
-        fileInput.value = '';
-        return;
-      }
-      if (filePreview) {
-        filePreview.innerHTML = `<i data-lucide="paperclip" class="w-3.5 h-3.5"></i> ${window.UI.escapeHtml(file.name)}`;
-        filePreview.classList.remove('hidden');
-        window.UI.refreshIcons();
-      }
-    });
-
-    document.getElementById('parent-report-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const selVal = schoolSel?.value;
-      let schoolId = null;
-      let schoolName = '';
-      if (selVal === '__other__') {
-        schoolName = otherInput?.value.trim() || 'Unlisted School';
-      } else {
-        const s = window.Store.getSchoolById(selVal);
-        schoolId = s?.id || null;
-        schoolName = s?.name || 'Unknown School';
-      }
-      const payload = {
-        schoolId,
-        schoolName,
-        category: document.getElementById('rep-category')?.value,
-        description: document.getElementById('rep-desc')?.value.trim(),
-        anonymous: !!anonCheck?.checked,
-        reporterName: document.getElementById('rep-name')?.value.trim(),
-        reporterContact: document.getElementById('rep-contact')?.value.trim(),
-      };
-      const submit = e.currentTarget.querySelector('button[type="submit"]');
-      if (submit.disabled) return;
-      submit.disabled = true;
-      try {
-        const file = fileInput?.files?.[0];
-        if (file) {
-          payload.evidenceFileName = file.name;
-          payload.evidencePreview = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result);
-            reader.onerror = () => reject(new Error('Could not read your attachment.'));
-            reader.readAsDataURL(file);
-          });
-        }
-        const saved = await window.Store.submitReport(payload);
-        window.APP_STATE.lastSubmittedReport = saved;
-        window.APP_STATE.reportSchoolId = '';
-        window.UI.toast(window.Store.getMode() === 'local' ? 'Saved on this browser only.' : 'Report received.', 'success');
-        render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch (err) {
-        window.UI.toast('Failed to submit report: ' + err.message, 'error');
-      } finally {
-        submit.disabled = false;
-      }
-    });
-
-    document.getElementById('dismiss-submitted-banner')?.addEventListener('click', () => {
-      window.APP_STATE.lastSubmittedReport = null;
-      render();
-    });
-
-    document.getElementById('report-lookup-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const q = document.getElementById('report-lookup-input')?.value.trim() || '';
-      window.APP_STATE.lookupQuery = q;
-      const result = document.getElementById('report-lookup-result');
-      result.textContent = 'Checking…';
-      try {
-        const found = await window.Store.lookupStatus(q);
-        if (!result.isConnected || window.APP_STATE.lookupQuery !== q) return;
-        window.APP_STATE.lookupResult = found || 'NOT_FOUND';
-        result.innerHTML = window.ReportView.renderLookupResult(window.APP_STATE.lookupResult);
-      } catch {
-        if (window.APP_STATE.lookupQuery === q) result.textContent = 'Status unavailable. Please try again later.';
-      }
-    });
-
-    // Admin Login & Actions
-    document.getElementById('admin-login-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('admin-email')?.value;
-      const pass = document.getElementById('admin-password')?.value;
-      const errBox = document.getElementById('admin-login-error');
-      try {
-        await window.Store.login(email, pass);
-        window.UI.toast('Signed in to Verification Panel.', 'success');
-        render();
-      } catch (err) {
-        if (errBox) {
-          errBox.textContent = err.message;
-          errBox.classList.remove('hidden');
-        }
-      }
-    });
-
     document.getElementById('admin-logout-btn')?.addEventListener('click', async () => {
       await window.Store.logout();
       window.UI.toast('Signed out.', 'info');
@@ -684,15 +533,6 @@ window.APP_STATE = {
     });
     document.getElementById('admin-add-pocso-btn')?.addEventListener('click', () => {
       window.AdminView.openPocsoModal();
-    });
-    document.getElementById('admin-reset-demo-btn')?.addEventListener('click', async () => {
-      if (confirm('Clear all local admin edits, custom schools, trash bin, and parent reports (keeps all 6,338 DoE + 2,256 CBSE SARAS official records)?')) {
-        await window.Store.resetDemoData();
-        window.APP_STATE.compareIds = [];
-        window.APP_STATE.adminSelectedIds = [];
-        window.UI.toast('Local edits cleared — official Delhi directory intact.', 'success');
-        render();
-      }
     });
     document.getElementById('admin-export-btn')?.addEventListener('click', () => {
       downloadTextFile(window.Store.exportBackupJSON(), `schoolcheck-india-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
@@ -729,7 +569,6 @@ window.APP_STATE = {
       e.preventDefault();
       const target = navLink.getAttribute('data-nav');
       document.getElementById('mobile-menu')?.classList.add('hidden');
-      if (target === 'report') window.APP_STATE.lastSubmittedReport = null;
       navigate(target);
       return;
     }
@@ -793,9 +632,7 @@ window.APP_STATE = {
           window.prompt('Copy this school link', shareUrl);
         }
       } else if (act === 'report-for-school') {
-        window.APP_STATE.reportSchoolId = id;
-        window.APP_STATE.lastSubmittedReport = null;
-        navigate('report');
+        location.assign(window.Community.origin + '/?view=submit&school=' + encodeURIComponent(id));
       } else if (act === 'filter-flagged') {
         window.APP_STATE.searchQuery = '';
         window.APP_STATE.filters = { board: 'All', status: 'All', safety: 'All', level: 'All' };
@@ -805,15 +642,6 @@ window.APP_STATE = {
           document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
       }
-      return;
-    }
-
-    const demoFill = e.target.closest('[data-demo-fill-email]');
-    if (demoFill) {
-      const eInput = document.getElementById('admin-email');
-      const pInput = document.getElementById('admin-password');
-      if (eInput) eInput.value = demoFill.getAttribute('data-demo-fill-email');
-      if (pInput) pInput.value = demoFill.getAttribute('data-demo-fill-pass');
       return;
     }
 
@@ -855,13 +683,6 @@ window.APP_STATE = {
     const adminPageBtn = e.target.closest('[data-admin-page-nav]');
     if (adminPageBtn && !adminPageBtn.disabled) {
       window.APP_STATE.adminPage = Number(adminPageBtn.getAttribute('data-admin-page-nav')) || 1;
-      render();
-      return;
-    }
-
-    const adminRepFilter = e.target.closest('[data-admin-report-filter]');
-    if (adminRepFilter) {
-      window.APP_STATE.adminReportFilter = adminRepFilter.getAttribute('data-admin-report-filter');
       render();
       return;
     }
@@ -944,17 +765,6 @@ window.APP_STATE = {
       return;
     }
 
-    const delReportBtn = e.target.closest('[data-delete-report]');
-    if (delReportBtn) {
-      const rid = delReportBtn.getAttribute('data-delete-report');
-      if (confirm(`Delete parent tip-off ${rid}?`)) {
-        await window.Store.deleteReport(rid);
-        window.UI.toast('Report deleted.', 'info');
-        render();
-      }
-      return;
-    }
-
     const editSchoolBtn = e.target.closest('[data-admin-edit-school]');
     if (editSchoolBtn) {
       const s = window.Store.getSchoolById(editSchoolBtn.getAttribute('data-admin-edit-school'));
@@ -987,29 +797,6 @@ window.APP_STATE = {
       return;
     }
 
-    const reviewReportBtn = e.target.closest('[data-review-report]');
-    if (reviewReportBtn) {
-      const rid = reviewReportBtn.getAttribute('data-review-report');
-      const action = reviewReportBtn.getAttribute('data-review-action');
-      const note = prompt(
-        `Enter verification note for ${rid} (${action}):`,
-        action === 'Verified'
-          ? 'Verified against official disclosure / inspection record.'
-          : action === 'Rejected'
-          ? 'Insufficient verifiable evidence provided.'
-          : 'Escalated to District Education Officer for follow-up.'
-      );
-      if (note === null) return;
-      const report = window.Store.getReportById(rid);
-      let summary = '';
-      if (action === 'Verified' && report?.schoolId && report.category !== 'Child Safety / POCSO Concern') {
-        summary = prompt('Optional public summary (300 characters). Exclude personal details and tracking IDs. Leave blank to keep private.') || '';
-      }
-      await window.Store.updateReportStatus(rid, action, note, summary.trim());
-      window.UI.toast(`Report ${rid} marked ${action}.`, action === 'Verified' ? 'success' : 'info');
-      render();
-      return;
-    }
   }));
 
   // Delegated Submit Listener for Admin Modals

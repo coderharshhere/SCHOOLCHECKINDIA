@@ -1,6 +1,7 @@
 // A community vote is independent of school verification and the trust score.
 window.Ratings = (() => {
-  const shared = document.documentElement.dataset.ratings === 'shared';
+  const hosted = window.Community.hosted;
+  const shared = hosted || document.documentElement.dataset.ratings === 'shared';
   const prefix = 'schoolcheck_rating_v1:';
   const summaries = new Map();
   const pending = new Set();
@@ -23,7 +24,7 @@ window.Ratings = (() => {
   async function init() {
     try {
       if (shared) {
-        const { ratings } = await request('api/ratings');
+        const { ratings } = hosted ? await window.Community.read('ratings') : await request('api/ratings');
         summaries.clear();
         ratings.forEach(remember);
       } else {
@@ -43,7 +44,7 @@ window.Ratings = (() => {
 
   function canRate(id) {
     // Local custom schools have no corresponding ID on the snapshot server.
-    return !unavailable && (!shared || !window.Store.isCustomSchool(id));
+    return !unavailable && (hosted || !shared || !window.Store.isCustomSchool(id));
   }
 
   async function save(id, stars) {
@@ -82,6 +83,10 @@ window.Ratings = (() => {
   }
 
   function panel(id) {
+    if (hosted) {
+      const note = window.APP_STATE.lang === 'hi' ? 'प्रति खाते से एक रेटिंग। इससे आधिकारिक सत्यापन नहीं बदलता।' : 'One rating per account. Ratings do not affect verification.';
+      return '<section class="rating-panel no-print" id="rating-panel"><div><h2>'+t('rating.title')+'</h2>'+badge(id)+'<p>'+note+'</p></div><a class="px-4 py-2 font-bold rounded-lg bg-navy-800 text-white" href="'+window.Community.origin+'/?school='+encodeURIComponent(id)+'">'+t('rating.open')+' →</a></section>';
+    }
     const mine = summaries.get(id)?.mine;
     const busy = pending.has(id);
     return `<section class="rating-panel no-print" id="rating-panel" aria-labelledby="rating-title">

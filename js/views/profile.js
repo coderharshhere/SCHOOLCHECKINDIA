@@ -136,7 +136,7 @@ window.ProfileView = (function () {
             <a href="https://kys.udiseplus.gov.in/" target="_blank" rel="noopener noreferrer" class="underline">Check UDISE+</a>
             <a href="https://saras.cbse.gov.in/SARAS/AffiliatedList/ListOfSchdirReport" target="_blank" rel="noopener noreferrer" class="underline">Search CBSE SARAS</a>
             ${window.Ratings.shared && !window.Store.isCustomSchool(school.id)
-              ? `<a class="underline" href="api/schools/${encodeURIComponent(school.id)}/records" target="_blank" rel="noopener noreferrer">Public records (JSON)</a>` : ''}
+              ? `<a class="underline" href="${window.Community.hosted ? window.Community.origin + '/' : ''}api/schools/${encodeURIComponent(school.id)}/records" target="_blank" rel="noopener noreferrer">Public records (JSON)</a>` : ''}
           </div>
           ${school.isSarasOnly ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>Separate Checks:</strong> This school is listed in the CBSE SARAS directory (19 Dec 2026) and was not auto-matched to a DoE School ID to avoid false matches. Board affiliation and government recognition are separate checks — open the CBSE SARAS link to check the affiliation period.</p>` : ''}
         </div>
@@ -597,6 +597,7 @@ window.ProfileView = (function () {
         <div class="space-y-3 mb-6">${renderWarningBanners(school)}</div>
 
         ${window.Ratings.panel(school.id)}
+        ${window.Community.panel(school.id)}
 
         <div class="border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar no-print">
           <div class="flex items-center gap-1 min-w-max">

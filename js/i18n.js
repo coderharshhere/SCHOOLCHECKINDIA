@@ -5,8 +5,6 @@
 window.I18N_DICT = {
   en: {
     'school.search': 'Search by name, DoE ID, CBSE code, UDISE+ or PIN',
-    'report.localSubmit': 'Save demo report',
-    'report.local': 'Demo only. Reports stay in this browser and are visible to anyone using it. No report is sent to an officer. Use sample details only.',
     'rating.private': 'This browser only',
     'rating.community': 'Community',
     'rating.vote': 'vote',
@@ -32,9 +30,9 @@ window.I18N_DICT = {
     'brand.subtitle': 'Affiliation, Legal & Safety Registry',
     'nav.search': 'Verify School',
     'nav.compare': 'Compare',
-    'nav.report': 'Report Issue',
+    'nav.report': 'Community',
     'nav.admin': 'Admin Panel',
-    'nav.reportCta': 'Submit Tip-Off',
+    'nav.reportCta': 'Add record',
 
     'common.clear': 'Clear',
     'common.resetFilters': 'Reset Filters',
@@ -161,13 +159,6 @@ window.I18N_DICT = {
     'compare.emptyTitle': 'Select schools to start comparing',
     'compare.emptyDesc': 'Choose up to 3 schools using the selector above or click “Compare” on any school card in the registry.',
 
-    'report.eyebrow': 'Parent Tip-Off & Whistleblower Desk',
-    'report.title': 'Report Unverified Admissions, Hidden Fees or Safety Concerns',
-    'report.subtitle': 'All submissions enter a confidential verification queue and remain marked “Under Verification” until reviewed by an authorized officer against official documents.',
-    'report.lookupTitle': 'Track an Existing Report',
-    'report.lookupPlaceholder': 'Enter your tracking ID',
-    'report.lookupBtn': 'Check Status',
-    'report.submitBtn': 'Submit Report for Verification',
 
     'admin.title': 'Verification Officer & Admin Panel',
     'admin.subtitle': 'Manage school recognition records, legal & POCSO case entries, and review parent-submitted tip-offs.',
@@ -178,13 +169,11 @@ window.I18N_DICT = {
     'footer.officialSources': 'Official Reference Bodies',
     'footer.helplines': 'Child Safety',
     'footer.rights': 'Built for parent safety & admission transparency.',
-    'footer.stack': 'Firebase Ready • WCAG-Friendly • English & हिन्दी'
+    'footer.stack': 'Public directory • English & हिन्दी'
   },
 
   hi: {
     'school.search': 'नाम, DoE आईडी, CBSE कोड, UDISE+ या पिन से खोजें',
-    'report.localSubmit': 'डेमो रिपोर्ट सेव करें',
-    'report.local': 'केवल डेमो। रिपोर्ट इसी ब्राउज़र में रहेगी और इसे इस्तेमाल करने वाले लोग देख सकेंगे। किसी अधिकारी को रिपोर्ट नहीं जाएगी। केवल उदाहरण की जानकारी भरें।',
     'rating.private': 'केवल इस ब्राउज़र में',
     'rating.community': 'समुदाय',
     'rating.vote': 'वोट',
@@ -210,9 +199,9 @@ window.I18N_DICT = {
     'brand.subtitle': 'मान्यता, कानूनी एवं सुरक्षा रजिस्ट्री',
     'nav.search': 'स्कूल जांचें',
     'nav.compare': 'तुलना करें',
-    'nav.report': 'शिकायत दर्ज करें',
+    'nav.report': 'समुदाय',
     'nav.admin': 'एडमिन पैनल',
-    'nav.reportCta': 'सूचना दें',
+    'nav.reportCta': 'रिकॉर्ड जोड़ें',
 
     'common.clear': 'हटाएं',
     'common.resetFilters': 'फ़िल्टर रीसेट करें',
@@ -339,13 +328,6 @@ window.I18N_DICT = {
     'compare.emptyTitle': 'तुलना शुरू करने के लिए स्कूल चुनें',
     'compare.emptyDesc': 'ऊपर दिए गए विकल्प से या किसी भी स्कूल कार्ड पर “तुलना” दबाकर अधिकतम 3 स्कूल जोड़ें।',
 
-    'report.eyebrow': 'अभिभावक सूचना एवं शिकायत केंद्र',
-    'report.title': 'अवैध प्रवेश, छुपी फीस या सुरक्षा चिंताओं की सूचना दें',
-    'report.subtitle': 'सभी शिकायतें गोपनीय सत्यापन कतार में जाती हैं और अधिकारी द्वारा दस्तावेजों की जांच तक “सत्यापन के अधीन” दर्शाई जाती हैं।',
-    'report.lookupTitle': 'पुरानी शिकायत की स्थिति जांचें',
-    'report.lookupPlaceholder': 'अपनी ट्रैकिंग आईडी डालें',
-    'report.lookupBtn': 'स्थिति जांचें',
-    'report.submitBtn': 'सत्यापन हेतु शिकायत भेजें',
 
     'admin.title': 'सत्यापन अधिकारी एवं एडमिन पैनल',
     'admin.subtitle': 'स्कूल मान्यता रिकॉर्ड, कानूनी व POCSO मामले और अभिभावकों की शिकायतों की समीक्षा करें।',
@@ -356,7 +338,7 @@ window.I18N_DICT = {
     'footer.officialSources': 'आधिकारिक संदर्भ संस्थाएं',
     'footer.helplines': 'बाल सुरक्षा',
     'footer.rights': 'अभिभावक सुरक्षा एवं प्रवेश पारदर्शिता के लिए निर्मित।',
-    'footer.stack': 'Firebase तैयार • WCAG-अनुकूल • English & हिन्दी'
+    'footer.stack': 'सार्वजनिक निर्देशिका • English & हिन्दी'
   }
 };
 
