@@ -287,7 +287,7 @@ window.AdminView = (function () {
                           <button type="button" data-admin-quick-pocso="${esc(s.id)}" title="Log POCSO / Safety" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200">
                             <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
                           </button>
-                          ${isMod ? `<button type="button" data-admin-revert-school="${esc(s.id)}" title="Revert to Official Record" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-600"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                          ${isMod && isAdmin ? `<button type="button" data-admin-revert-school="${esc(s.id)}" title="Revert to Official Record" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-slate-600"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>` : ''}
                           ${isAdmin ? `<button type="button" data-admin-delete-school="${esc(s.id)}" title="Move to Trash" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
                         </div>
                       </td>
@@ -409,7 +409,7 @@ window.AdminView = (function () {
         <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-display font-bold text-base text-navy-900">Parent Tip-Off Review Queue (${reports.length} / ${allReports.length})</h3>
-            <p class="text-xs text-slate-500">Approve & publish verified observations onto school profiles, hold for review, reject, or delete.</p>
+            <p class="text-xs text-slate-500">Keep reports private. A separate public summary is optional for verified non-safety reports.</p>
           </div>
           <div class="flex flex-wrap gap-1.5 text-xs">
             ${['All', 'Under Verification', 'Verified', 'Rejected'].map((st) => `
@@ -443,16 +443,19 @@ window.AdminView = (function () {
                     <span><strong>Reporter:</strong> ${esc(r.reporterName)} ${r.anonymous ? '(Anonymous)' : `• ${esc(r.reporterContact)}`}</span>
                     ${r.evidenceFileName ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium"><i data-lucide="paperclip" class="w-3 h-3"></i>${esc(r.evidenceFileName)}</span>` : ''}
                   </div>
-                  ${r.evidencePreview ? `<img src="${r.evidencePreview}" alt="Submitted evidence preview" class="h-24 w-auto rounded-lg border border-slate-200 object-cover" />` : ''}
+                  ${/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(r.evidencePreview)
+                    ? `<img src="${esc(r.evidencePreview)}" alt="Submitted evidence preview" class="h-24 w-auto rounded-lg border border-slate-200 object-cover" />`
+                    : /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(r.evidencePreview)
+                    ? `<a class="underline text-sm" href="${esc(r.evidencePreview)}" download="evidence.pdf">Download attached PDF</a>` : ''}
                   <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                     <div class="text-xs text-slate-500"><strong>Note:</strong> ${esc(r.adminNote || '—')}</div>
                     <div class="flex flex-wrap gap-2">
                       <button type="button" data-review-report="${esc(r.id)}" data-review-action="Verified" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Verify & Publish
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Verify
                       </button>
                       <button type="button" data-review-report="${esc(r.id)}" data-review-action="Under Verification" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold">Hold</button>
                       <button type="button" data-review-report="${esc(r.id)}" data-review-action="Rejected" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700 text-xs font-semibold">Reject</button>
-                      <button type="button" data-delete-report="${esc(r.id)}" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Delete</button>
+                      ${window.Store.getCurrentUser()?.role === 'admin' ? `<button type="button" data-delete-report="${esc(r.id)}" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Delete</button>` : ''}
                     </div>
                   </div>
                 </div>
@@ -486,9 +489,9 @@ window.AdminView = (function () {
                     <button type="button" data-admin-edit-school="${esc(id)}" class="font-bold text-navy-900 hover:underline truncate block">${esc(data?.name || id)}</button>
                     <div class="text-[11px] text-slate-500">ID: ${esc(data?.schoolId || id)} • ${esc(data?.recognition?.status || '')} • ${esc(data?.lastVerified || '')}</div>
                   </div>
-                  <button type="button" data-admin-revert-school="${esc(id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold">
+                  ${window.Store.getCurrentUser()?.role === 'admin' ? `<button type="button" data-admin-revert-school="${esc(id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold">
                     <i data-lucide="undo-2" class="w-3 h-3"></i> Revert
-                  </button>
+                  </button>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -511,9 +514,9 @@ window.AdminView = (function () {
                     <div class="font-bold text-slate-800 truncate">${esc(item.name)}</div>
                     <div class="text-[11px] text-slate-500">${esc(item.schoolId)} • ${esc(item.source)}</div>
                   </div>
-                  <button type="button" data-admin-restore-school="${esc(item.id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">
+                  ${window.Store.getCurrentUser()?.role === 'admin' ? `<button type="button" data-admin-restore-school="${esc(item.id)}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold">
                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restore
-                  </button>
+                  </button>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -554,11 +557,11 @@ window.AdminView = (function () {
           <div class="flex items-center gap-2.5">
             <div class="w-10 h-10 rounded-xl bg-navy-50 text-navy-800 flex items-center justify-center"><i data-lucide="upload" class="w-5 h-5"></i></div>
             <div>
-              <h3 class="font-display font-bold text-base text-navy-900">Restore / Import JSON Backup</h3>
+              <h3 class="font-display font-bold text-base text-navy-900">Restore / Import JSON Backup (local demo only)</h3>
               <p class="text-xs text-slate-500">Merge a previously exported <code>schoolcheck-india-backup-*.json</code> file back into the panel.</p>
             </div>
           </div>
-          <input id="admin-import-json-input" type="file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-navy-800 file:text-white file:font-semibold hover:file:bg-navy-700 cursor-pointer" />
+          <input ${window.Store.getMode() !== 'local' ? 'disabled title="Local demo only"' : ''} id="admin-import-json-input"  type="file" accept=".json,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-navy-800 file:text-white file:font-semibold hover:file:bg-navy-700 cursor-pointer" />
           <div id="admin-import-status" class="hidden text-xs rounded-xl p-3 border"></div>
         </div>
 
@@ -1046,6 +1049,9 @@ window.AdminView = (function () {
 
   function render(state) {
     const user = window.Store.getCurrentUser();
+    if (window.Store.getMode() === 'offline') {
+      return '<p class="p-8 text-center">Staff sign-in is offline. Reload to reconnect to Firebase.</p>';
+    }
     if (!user) return renderLogin();
 
     const schools = window.Store.getSchools();

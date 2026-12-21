@@ -8,19 +8,14 @@ window.CompareView = (function () {
   function render(state) {
     const allSchools = window.Store.getSchools();
     const selected = state.compareIds.map((id) => window.Store.getSchoolById(id)).filter(Boolean);
-    // For performance with 6,338 schools, cap dropdown preview to top 120 matching + quick ID box
     const userPin = state.comparePincode || '110031';
-    const q = (state.compareSearch || '').trim().toLowerCase();
-    const matches = [];
-    for (let i = 0; i < allSchools.length && matches.length < 100; i++) {
-      const s = allSchools[i];
-      if (state.compareIds.includes(s.id)) continue;
-      if (!q || `${s.name} ${s.schoolId} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.district} ${s.pincode}`.toLowerCase().includes(q)) {
-        matches.push(s);
-      }
-    }
+    const matches = window.Directory.search(allSchools, '', { exclude: state.compareIds, limit: 100 });
 
     const rows = [
+      {
+        label: window.t('rating.title'),
+        render: (s) => window.Ratings.badge(s.id)
+      },
       {
         label: 'DoE School ID & List',
         render: (s) => `<div class="font-mono font-bold text-navy-900">${esc(s.schoolId)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(s.management)}</div>`
@@ -77,13 +72,13 @@ window.CompareView = (function () {
         render: (s) => `<span class="font-mono text-xs text-slate-700">${esc(s.phone)}</span>`
       },
       {
-        label: 'GPS Distance (from Pincode)',
+        label: 'Straight-line distance',
         render: (s) => {
           const dist = window.UI.estimateDistanceKm(userPin, s);
           const hubName = window.UI.DELHI_HUBS[userPin]?.name;
           return dist !== null
             ? `<div class="font-bold text-navy-900">~${dist} km</div><div class="text-[11px] text-slate-400">${hubName ? `GPS straight-line from ${esc(hubName)}` : `Est. from ${esc(userPin)}`}</div>`
-            : `<span class="text-xs text-slate-400">Location / Pin unavailable</span>`;
+            : `<span class="text-xs text-slate-400">PIN or school coordinates unavailable</span>`;
         }
       }
     ];
@@ -94,23 +89,26 @@ window.CompareView = (function () {
           <div>
             <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Side-by-Side Matrix</div>
             <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900">${window.t('compare.title')}</h1>
-            <p class="text-sm text-slate-600 mt-1 max-w-2xl">Compare up to 3 Delhi schools across DoE ID, Management, Board Affiliation, Safety Status, Fees, and real GPS Haversine distance.</p>
+            <p class="text-sm text-slate-600 mt-1 max-w-2xl">Compare up to 3 Delhi schools across DoE ID, Management, Board Affiliation, Safety Status, Fees, and straight-line distance from a mapped PIN code.</p>
           </div>
           ${selected.length > 0 ? `<button type="button" id="compare-page-clear" class="self-start md:self-auto px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Clear Selection</button>` : ''}
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 mb-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div class="md:col-span-7">
-            <label for="compare-add-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Add School (${selected.length}/3 Selected — Showing first ${matches.length})</label>
+          <div class="md:col-span-7 min-w-0">
+            <label for="compare-add-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Add School (${selected.length}/3 Selected)</label>
+            <input id="compare-search" type="search" aria-label="${window.t('school.search')}" placeholder="${window.t('school.search')}" ${selected.length >= 3 ? 'disabled' : ''} class="mb-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <select id="compare-add-select" ${selected.length >= 3 ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-navy-700 focus:outline-none disabled:opacity-60">
               <option value="">${selected.length >= 3 ? 'Max 3 selected — remove one to swap' : 'Select a Delhi school to compare...'}</option>
               ${matches.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (ID: ${esc(s.schoolId)} • ${esc(s.district)} • ${esc(s.management)})</option>`).join('')}
             </select>
+            <p class="mt-1 text-xs text-slate-500" id="compare-search-count" role="status">Showing the first ${matches.length}. Search all ${allSchools.length.toLocaleString('en-IN')} records above.</p>
           </div>
-          <div class="md:col-span-5">
+          <div class="md:col-span-5 min-w-0">
             <label for="compare-pincode-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Distance from Delhi Pincode</label>
             <div class="flex gap-2">
-              <input id="compare-pincode-input" type="text" maxlength="6" value="${esc(userPin)}" placeholder="e.g. 110031, 110075" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono focus:border-navy-700 focus:outline-none" />
+              <input id="compare-pincode-input" list="mapped-pins" type="text" inputmode="numeric" maxlength="6" value="${esc(userPin)}" placeholder="e.g. 110031, 110075" class="flex-1 min-w-0 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-mono focus:border-navy-700 focus:outline-none" />
+              <datalist id="mapped-pins">${Object.entries(window.UI.DELHI_HUBS).map(([pin, hub]) => `<option value="${pin}">${esc(hub.name)}</option>`).join('')}</datalist>
               <button type="button" id="compare-pincode-btn" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold shrink-0">Update</button>
             </div>
           </div>

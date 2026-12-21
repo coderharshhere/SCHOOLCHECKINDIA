@@ -2,10 +2,21 @@
  * SchoolCheck India — Main SPA Router, State Manager & Event Controller
  */
 
+function savedPreference(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+
+function restoreComparison() {
+  try {
+    const ids = JSON.parse(savedPreference('schoolcheck_compare', '[]'));
+    return Array.isArray(ids) ? [...new Set(ids)].slice(0, 3) : [];
+  } catch { return []; }
+}
+
 window.APP_STATE = {
   route: 'home', // home | profile | compare | report | admin
   schoolId: null,
-  lang: localStorage.getItem('schoolcheck_lang') || 'en',
+  lang: savedPreference('schoolcheck_lang', 'en'),
   searchQuery: '',
   sortBy: 'cbseFirst',
   page: 1,
@@ -17,7 +28,7 @@ window.APP_STATE = {
     gender: 'All',
     level: 'All'
   },
-  compareIds: ['dl-1001153', 'dl-1001175', 'dl-1001177'],
+  compareIds: restoreComparison(),
   comparePincode: '110092',
   profileTab: 'overview',
   reportSchoolId: '',
@@ -38,8 +49,7 @@ window.APP_STATE = {
   recordsFeeType: 'All',
   recordsFeePage: 1,
   recordsCbseAction: 'All',
-  recordsPetitionSearch: '',
-  uploadedFile: null
+  recordsPetitionSearch: ''
 };
 
 (function () {
@@ -131,6 +141,8 @@ window.APP_STATE = {
     applyStaticI18n();
     const st = window.APP_STATE;
 
+    st.compareIds = st.compareIds.filter(id => window.Store.getSchoolById(id));
+    try { localStorage.setItem('schoolcheck_compare', JSON.stringify(st.compareIds)); } catch {}
     if (st.route === 'home') {
       appRoot.innerHTML = window.HomeView.render(st);
     } else if (st.route === 'profile') {
@@ -174,7 +186,35 @@ window.APP_STATE = {
     render();
   }
 
+  // Filter all records without replacing the rest of a partially completed form.
+  function bindSchoolSearch(inputId, selectId, isReport) {
+    const input = document.getElementById(inputId);
+    const select = document.getElementById(selectId);
+    if (!input || !select) return;
+    const count = document.getElementById(inputId + '-count');
+    input.addEventListener('input', () => {
+      const result = window.Directory.search(window.Store.getSchools(), input.value, {
+        exclude: isReport ? [] : window.APP_STATE.compareIds
+      });
+      const visible = result.slice(0, 100);
+      select.replaceChildren(new Option(result.length ? 'Select a school…' : 'No matching schools', ''));
+      for (const s of visible) select.add(new Option(`${s.name} · ${s.schoolId} · ${s.district}`, s.id));
+      if (isReport) {
+        select.add(new Option('+ Unlisted school', '__other__'));
+        select.dispatchEvent(new Event('change'));
+      }
+      count.textContent = `Showing ${visible.length} of ${result.length.toLocaleString('en-IN')} matches.` +
+        (visible.length < result.length ? ' Type more to narrow your search.' : '');
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); select.focus(); }
+    });
+  }
+
   function bindViewSpecificEvents() {
+    if (window.APP_STATE.route === 'profile') window.Ratings.bind(window.APP_STATE.schoolId);
+    bindSchoolSearch('compare-search', 'compare-add-select', false);
+    bindSchoolSearch('rep-search', 'rep-school-select', true);
     // Homepage Instant Autocomplete & Form
     const searchInput = document.getElementById('hero-search-input');
     const acBox = document.getElementById('search-autocomplete');
@@ -295,7 +335,7 @@ window.APP_STATE = {
       render();
     });
 
-    document.getElementById('bulk-apply-btn')?.addEventListener('click', async () => {
+    document.getElementById('bulk-apply-btn')?.addEventListener('click', handleAction(async () => {
       const act = document.getElementById('bulk-action-select')?.value || '';
       const ids = window.APP_STATE.adminSelectedIds || [];
       if (!act || !ids.length) {
@@ -326,7 +366,7 @@ window.APP_STATE = {
       window.APP_STATE.adminSelectedIds = [];
       window.UI.toast(`Updated ${cnt} school(s) successfully.`, 'success');
       render();
-    });
+    }));
 
     document.getElementById('admin-export-filtered-csv-btn')?.addEventListener('click', () => {
       const list = window.AdminView.getAdminFilteredSchools(window.APP_STATE);
@@ -346,7 +386,7 @@ window.APP_STATE = {
     });
 
     document.getElementById('admin-download-template-csv-btn')?.addEventListener('click', () => {
-      const tmpl = 'schoolId,affiliationCode,recognitionStatus,validUntil,legalStatus,pocsoStatus,feeStatus,tuitionAnnual,developmentAnnual,transportAnnual,principal,phone,website\r\n1001153,2730078,Recognized,2029-03-31,Verified,Clear,Verified,72000,12000,24000,VEENA GOEL,011-22514432,https://example.edu.in\r\n';
+      const tmpl = 'schoolId,affiliationCode,recognitionStatus,validUntil,legalStatus,pocsoStatus,feeStatus,tuitionAnnual,developmentAnnual,transportAnnual,principal,phone,website\r\nEXAMPLE-ID,EXAMPLE-CODE,Recognized,2029-03-31,Unverified,Unverified,Verified,72000,12000,24000,EXAMPLE NAME,,https://example.edu.in\r\n';
       downloadTextFile('\uFEFF' + tmpl, 'schoolcheck-bulk-update-template.csv', 'text/csv;charset=utf-8');
       window.UI.toast('Sample CSV template downloaded.', 'info');
     });
@@ -494,6 +534,9 @@ window.APP_STATE = {
         window.UI.toast('Please enter a valid 6-digit Indian pincode.', 'warning');
         return;
       }
+      if (!window.UI.DELHI_HUBS[val]) {
+        window.UI.toast('No reference point for this PIN. Choose a mapped PIN from the list.', 'warning');
+      }
       window.APP_STATE.comparePincode = val;
       render();
     });
@@ -526,26 +569,12 @@ window.APP_STATE = {
     const filePreview = document.getElementById('rep-file-preview');
     fileInput?.addEventListener('change', () => {
       const file = fileInput.files?.[0];
-      if (!file) {
-        window.APP_STATE.uploadedFile = null;
-        filePreview?.classList.add('hidden');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        window.UI.toast('File exceeds 5 MB limit.', 'error');
+      filePreview?.classList.add('hidden');
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) || file.size > window.Store.attachmentLimit()) {
+        window.UI.toast('Choose a JPG, PNG or PDF within the displayed size limit.', 'error');
         fileInput.value = '';
         return;
-      }
-      const meta = { name: file.name, preview: null };
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          meta.preview = ev.target.result;
-          window.APP_STATE.uploadedFile = meta;
-        };
-        reader.readAsDataURL(file);
-      } else {
-        window.APP_STATE.uploadedFile = meta;
       }
       if (filePreview) {
         filePreview.innerHTML = `<i data-lucide="paperclip" class="w-3.5 h-3.5"></i> ${window.UI.escapeHtml(file.name)}`;
@@ -574,19 +603,31 @@ window.APP_STATE = {
         anonymous: !!anonCheck?.checked,
         reporterName: document.getElementById('rep-name')?.value.trim(),
         reporterContact: document.getElementById('rep-contact')?.value.trim(),
-        evidenceFileName: window.APP_STATE.uploadedFile?.name || null,
-        evidencePreview: window.APP_STATE.uploadedFile?.preview || null
       };
+      const submit = e.currentTarget.querySelector('button[type="submit"]');
+      if (submit.disabled) return;
+      submit.disabled = true;
       try {
+        const file = fileInput?.files?.[0];
+        if (file) {
+          payload.evidenceFileName = file.name;
+          payload.evidencePreview = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Could not read your attachment.'));
+            reader.readAsDataURL(file);
+          });
+        }
         const saved = await window.Store.submitReport(payload);
         window.APP_STATE.lastSubmittedReport = saved;
-        window.APP_STATE.uploadedFile = null;
         window.APP_STATE.reportSchoolId = '';
-        window.UI.toast(`Report ${saved.id} submitted for verification.`, 'success');
+        window.UI.toast(window.Store.getMode() === 'local' ? 'Saved on this browser only.' : 'Report received.', 'success');
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
         window.UI.toast('Failed to submit report: ' + err.message, 'error');
+      } finally {
+        submit.disabled = false;
       }
     });
 
@@ -595,13 +636,20 @@ window.APP_STATE = {
       render();
     });
 
-    document.getElementById('report-lookup-form')?.addEventListener('submit', (e) => {
+    document.getElementById('report-lookup-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const q = document.getElementById('report-lookup-input')?.value.trim() || '';
       window.APP_STATE.lookupQuery = q;
-      const found = window.Store.getReportById(q);
-      window.APP_STATE.lookupResult = found || 'NOT_FOUND';
-      render();
+      const result = document.getElementById('report-lookup-result');
+      result.textContent = 'Checking…';
+      try {
+        const found = await window.Store.lookupStatus(q);
+        if (!result.isConnected || window.APP_STATE.lookupQuery !== q) return;
+        window.APP_STATE.lookupResult = found || 'NOT_FOUND';
+        result.innerHTML = window.ReportView.renderLookupResult(window.APP_STATE.lookupResult);
+      } catch {
+        if (window.APP_STATE.lookupQuery === q) result.textContent = 'Status unavailable. Please try again later.';
+      }
     });
 
     // Admin Login & Actions
@@ -640,7 +688,7 @@ window.APP_STATE = {
     document.getElementById('admin-reset-demo-btn')?.addEventListener('click', async () => {
       if (confirm('Clear all local admin edits, custom schools, trash bin, and parent reports (keeps all 6,338 DoE + 2,256 CBSE SARAS official records)?')) {
         await window.Store.resetDemoData();
-        window.APP_STATE.compareIds = ['dl-1001153', 'dl-1001175', 'dl-1001177'];
+        window.APP_STATE.compareIds = [];
         window.APP_STATE.adminSelectedIds = [];
         window.UI.toast('Local edits cleared — official Delhi directory intact.', 'success');
         render();
@@ -652,8 +700,19 @@ window.APP_STATE = {
     });
   }
 
+  window.addEventListener('schoolcheck-signout', () => {
+    window.UI.closeModal();
+    if (window.APP_STATE.route === 'admin') render();
+  });
+
+  function handleAction(handler) {
+    return event => handler(event).catch(err => {
+      window.UI.toast(err.message || 'Could not complete this action.', 'error');
+    });
+  }
+
   // Global Delegated Click Listener
-  document.addEventListener('click', async (e) => {
+  document.addEventListener('click', handleAction(async (e) => {
     const closeBtn = e.target.closest('[data-close-modal]');
     if (closeBtn) {
       window.UI.closeModal();
@@ -710,6 +769,11 @@ window.APP_STATE = {
       const id = actionEl.getAttribute('data-id');
       if (act === 'open-sources') {
         window.HomeView.openSourcesModal();
+      } else if (act === 'rate-school' && id) {
+        window.APP_STATE.profileTab = 'overview';
+        navigate('profile', id);
+        document.getElementById('rating-panel')?.scrollIntoView({ block: 'center' });
+        (document.querySelector('#rating-form input:checked') || document.querySelector('#rating-form input, #rating-retry'))?.focus({ preventScroll: true });
       } else if (act === 'open-school' && id) {
         window.APP_STATE.profileTab = 'overview';
         navigate('profile', id);
@@ -722,10 +786,12 @@ window.APP_STATE = {
         window.print();
       } else if (act === 'share-school') {
         const shareUrl = `${window.location.origin}${window.location.pathname}#school/${id}`;
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(shareUrl).catch(() => {});
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          window.UI.toast('Report Card link copied to clipboard!', 'success');
+        } catch {
+          window.prompt('Copy this school link', shareUrl);
         }
-        window.UI.toast('Report Card link copied to clipboard!', 'success');
       } else if (act === 'report-for-school') {
         window.APP_STATE.reportSchoolId = id;
         window.APP_STATE.lastSubmittedReport = null;
@@ -739,15 +805,6 @@ window.APP_STATE = {
           document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
       }
-      return;
-    }
-
-    const sampleTrack = e.target.closest('[data-sample-track]');
-    if (sampleTrack) {
-      const id = sampleTrack.getAttribute('data-sample-track');
-      window.APP_STATE.lookupQuery = id;
-      window.APP_STATE.lookupResult = window.Store.getReportById(id) || 'NOT_FOUND';
-      render();
       return;
     }
 
@@ -943,15 +1000,20 @@ window.APP_STATE = {
           : 'Escalated to District Education Officer for follow-up.'
       );
       if (note === null) return;
-      await window.Store.updateReportStatus(rid, action, note, action === 'Verified');
+      const report = window.Store.getReportById(rid);
+      let summary = '';
+      if (action === 'Verified' && report?.schoolId && report.category !== 'Child Safety / POCSO Concern') {
+        summary = prompt('Optional public summary (300 characters). Exclude personal details and tracking IDs. Leave blank to keep private.') || '';
+      }
+      await window.Store.updateReportStatus(rid, action, note, summary.trim());
       window.UI.toast(`Report ${rid} marked ${action}.`, action === 'Verified' ? 'success' : 'info');
       render();
       return;
     }
-  });
+  }));
 
   // Delegated Submit Listener for Admin Modals
-  document.addEventListener('submit', async (e) => {
+  document.addEventListener('submit', handleAction(async (e) => {
     if (e.target.id === 'school-editor-form') {
       e.preventDefault();
       const form = e.target;
@@ -1020,7 +1082,7 @@ window.APP_STATE = {
           authority: existing?.recognition?.authority || 'Delhi DoE / Edudel',
           acceptingAdmissionsWithIssue: fd.get('acceptingWithIssue') === 'on'
         },
-        levels: existing?.levels || ['Primary'],
+        levels: window.Store.mapLevelToFilterGroups((fd.get('levelLabel') || '').trim()),
         approvedClasses: (fd.get('approvedClasses') || '').trim(),
         advertisedClasses: (fd.get('advertisedClasses') || '').trim(),
         unapprovedClassAlert: fd.get('unapprovedAlert') === 'on',
@@ -1102,7 +1164,7 @@ window.APP_STATE = {
       window.UI.toast('POCSO safety record logged.', 'warning');
       render();
     }
-  });
+  }));
 
   // Live searchable school picker inside Legal/POCSO modals
   document.addEventListener('input', (e) => {
@@ -1184,7 +1246,7 @@ window.APP_STATE = {
   // Top Header Controls
   document.getElementById('lang-toggle-btn')?.addEventListener('click', () => {
     window.APP_STATE.lang = window.APP_STATE.lang === 'en' ? 'hi' : 'en';
-    localStorage.setItem('schoolcheck_lang', window.APP_STATE.lang);
+    try { localStorage.setItem('schoolcheck_lang', window.APP_STATE.lang); } catch {}
     render();
     window.UI.toast(window.APP_STATE.lang === 'hi' ? 'भाषा हिन्दी में बदली गई' : 'Language switched to English', 'info');
   });
@@ -1206,6 +1268,7 @@ window.APP_STATE = {
 
   window.addEventListener('hashchange', () => {
     const parsed = parseHash();
+    if (window.APP_STATE.route === parsed.route && window.APP_STATE.schoolId === parsed.schoolId) return;
     window.APP_STATE.route = parsed.route;
     window.APP_STATE.schoolId = parsed.schoolId;
     render();
@@ -1213,7 +1276,7 @@ window.APP_STATE = {
 
   // Bootstrap Application
   async function bootstrap() {
-    await window.Store.init();
+    await Promise.all([window.Store.init(), window.Ratings.init()]);
     const initial = parseHash();
     window.APP_STATE.route = initial.route;
     window.APP_STATE.schoolId = initial.schoolId;

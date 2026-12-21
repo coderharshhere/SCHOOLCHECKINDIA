@@ -21,7 +21,7 @@ window.UI = (function () {
   function formatDate(isoStr) {
     if (!isoStr) return 'N/A';
     const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return isoStr;
+    if (isNaN(d.getTime())) return escapeHtml(isoStr);
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
@@ -217,25 +217,15 @@ window.UI = (function () {
     '110096': { name: 'Vasundhara Enclave / Kondli', lat: 28.6020, lng: 77.3220 }
   };
 
-  /**
-   * Uses exact GPS Haversine distance when school has lat/lng & user pincode matches a Delhi hub
-   * (or falls back gracefully to pincode proximity estimate).
-   */
+  // Postal codes are identifiers. Numeric differences do not measure distance.
   function estimateDistanceKm(userPincode, school) {
     const clean = (userPincode || '').trim();
     if (!/^\d{6}$/.test(clean)) return null;
     const hub = DELHI_HUBS[clean];
-    if (hub && typeof school.lat === 'number' && typeof school.lng === 'number' && school.coordCheck !== 'Check location') {
+    if (hub && school.coordCheck !== 'Check location' && Math.abs(school.lat) <= 90 && Math.abs(school.lng) <= 180) {
       return haversineKm(hub.lat, hub.lng, school.lat, school.lng);
     }
-    const sp = String(school.pincode || '');
-    if (!/^\d{6}$/.test(sp)) return null;
-    const diff = Math.abs(parseInt(clean, 10) - parseInt(sp, 10));
-    if (diff === 0) return 1.0;
-    if (clean.slice(0, 3) === sp.slice(0, 3)) {
-      return Number((1.5 + (diff % 140) * 0.14).toFixed(1));
-    }
-    return Number((12 + (diff % 220) * 0.18).toFixed(1));
+    return null;
   }
 
   function toast(message, type = 'info') {

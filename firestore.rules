@@ -26,14 +26,53 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Parent Tip-Offs & Issue Reports:
-    // Anyone may submit a new report with initial status 'Under Verification'.
-    // Only authenticated verification staff can read all reports, update status, or delete.
+    // Keep trash markers separate so restoring a bundled record preserves staff edits.
+    match /school_trash/{schoolId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['deleted']) && request.resource.data.deleted == true;
+      allow delete: if isAdmin();
+    }
+
+    function validTicket(id) {
+      return id.matches('^SC-IND-[0-9]{4}-[A-F0-9]{32}$');
+    }
+
+    // Parent reports are confidential. The receipt and report are written together.
     match /reports/{reportId} {
-      allow create: if request.resource.data.status == 'Under Verification'
-                    && request.resource.data.description is string
-                    && request.resource.data.description.size() >= 15;
+      allow create: if validTicket(reportId)
+        && request.resource.data.keys().hasOnly(['id', 'status', 'schoolId', 'schoolName', 'description',
+          'category', 'reporterName', 'reporterContact', 'anonymous', 'evidenceFileName',
+          'evidencePreview', 'submittedAt', 'adminNote'])
+        && request.resource.data.id == reportId
+        && request.resource.data.status == 'Under Verification'
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 15
+        && request.resource.data.description.size() <= 5000
+        && request.resource.data.schoolName is string
+        && request.resource.data.category is string
+        && request.resource.data.submittedAt is string
+        && request.resource.data.adminNote == 'Awaiting review by Verification Officer.'
+        && (request.resource.data.evidencePreview == null
+            || (request.resource.data.evidencePreview is string
+                && request.resource.data.evidencePreview.size() <= 820000))
+        && getAfter(/databases/$(database)/documents/report_status/$(reportId)).data.status == 'Under Verification';
       allow read, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // A receipt can be retrieved only by exact ID. It must contain status alone.
+    match /report_status/{reportId} {
+      function matchesReport() {
+        return validTicket(reportId) && request.resource.data.keys().hasOnly(['status'])
+          && request.resource.data.status in ['Under Verification', 'Verified', 'Rejected']
+          && getAfter(/databases/$(database)/documents/reports/$(reportId)).data.status == request.resource.data.status;
+      }
+      allow get: if validTicket(reportId);
+      allow list: if false;
+      allow create: if matchesReport()
+        && (request.resource.data.status == 'Under Verification' || isStaff());
+      allow update: if isStaff() && matchesReport();
       allow delete: if isAdmin();
     }
 

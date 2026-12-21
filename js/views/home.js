@@ -12,14 +12,7 @@ window.HomeView = (function () {
     const f = state.filters;
 
     const list = schools.filter((s) => {
-      if (q) {
-        const hay = [
-          s.name, s.sarasName, s.schoolId, s.udiseCode, s.affiliationCode, s.cbseSchoolCode,
-          s.boardRaw, s.principal, s.website, s.pincode, s.district, s.sarasDistrict,
-          s.zone, s.management, s.address, s.sarasAddress, s.origNameAddr, s.levelLabel
-        ].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (!window.Directory.matches(s, q)) return false;
 
       if (f.district && f.district !== 'All' && s.district !== f.district) return false;
 
@@ -58,7 +51,9 @@ window.HomeView = (function () {
     });
 
     const sortBy = state.sortBy || 'name';
-    if (sortBy === 'trust') {
+    if (sortBy === 'rating') {
+      list.sort(window.Ratings.compare);
+    } else if (sortBy === 'trust') {
       list.sort((a, b) => {
         const sa = window.UI.computeTrustScore(a);
         const sb = window.UI.computeTrustScore(b);
@@ -139,6 +134,11 @@ window.HomeView = (function () {
             <span class="line-clamp-2">${esc(school.address)}</span>
           </p>
 
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            ${window.Ratings.badge(school.id)}
+            <button type="button" class="text-xs font-semibold text-navy-700 underline" data-action="rate-school" data-id="${esc(school.id)}">${window.t('rating.open')}</button>
+          </div>
+
           <!-- Key IDs -->
           <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] bg-slate-50 rounded-xl p-2.5 border border-slate-100">
             <div>
@@ -196,12 +196,7 @@ window.HomeView = (function () {
     const q = (query || '').trim().toLowerCase();
     if (q.length < 2) return '';
     const schools = window.Store.getSchools();
-    const matches = [];
-    for (let i = 0; i < schools.length && matches.length < 7; i++) {
-      const s = schools[i];
-      const hay = `${s.name} ${s.sarasName || ''} ${s.schoolId} ${s.udiseCode} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.principal || ''} ${s.pincode} ${s.district} ${s.sarasDistrict || ''} ${s.address} ${s.sarasAddress || ''} ${s.boardRaw}`.toLowerCase();
-      if (hay.includes(q)) matches.push(s);
-    }
+    const matches = window.Directory.search(schools, q, { limit: 7 });
     if (!matches.length) {
       return `<div class="p-4 text-sm text-slate-500 text-center">No instant matches for “${esc(query)}”. Press Enter to search all ${schools.length.toLocaleString('en-IN')} schools.</div>`;
     }
@@ -295,7 +290,6 @@ window.HomeView = (function () {
 
   function render(state) {
     const allSchools = window.Store.getSchools();
-    const meta = window.Store.getMeta();
     const filtered = getFilteredSchools(state);
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -303,7 +297,11 @@ window.HomeView = (function () {
     const startIdx = (page - 1) * PAGE_SIZE;
     const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
-    const districts = Object.entries(meta.districtCounts || {}).sort((a, b) => a[0].localeCompare(b[0]));
+    const counts = new Map();
+    for (const s of allSchools) {
+      if (s.district) counts.set(s.district, (counts.get(s.district) || 0) + 1);
+    }
+    const districts = Array.from(counts).sort((a, b) => a[0].localeCompare(b[0]));
     const doeUnaided = allSchools.filter((s) => s.management === 'DOE Unaided').length;
     const govtCount = allSchools.filter((s) => s.management === 'Government').length;
     const mcdTotal = allSchools.filter((s) => String(s.management).toUpperCase().startsWith('MCD')).length;
@@ -320,7 +318,7 @@ window.HomeView = (function () {
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-navy-800 text-white font-bold text-[10px] tracking-wider shrink-0">
-                OFFICIAL DATA
+                SNAPSHOT
               </span>
               <p class="text-amber-950 font-medium truncate">
                 <strong>${allSchools.length.toLocaleString('en-IN')} records loaded</strong>: 6,338 DoE + ${cbseTotal.toLocaleString('en-IN')} CBSE SARAS (${sarasMatchedCount} matched, ${sarasOnlyCount.toLocaleString('en-IN')} standalone). “Unverified” ≠ safe or flagged.
@@ -424,7 +422,7 @@ window.HomeView = (function () {
                 <div class="flex items-center gap-2 text-xs">
                   <label for="district-select" class="text-slate-500 font-medium">District:</label>
                   <select id="district-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-navy-600 focus:outline-none">
-                    <option value="All" ${f.district === 'All' ? 'selected' : ''}>All 16 Districts</option>
+                    <option value="All" ${f.district === 'All' ? 'selected' : ''}>All Districts (${districts.length})</option>
                     ${districts.map(([dName, cnt]) => `<option value="${esc(dName)}" ${f.district === dName ? 'selected' : ''}>${esc(dName)} (${cnt})</option>`).join('')}
                   </select>
                 </div>
@@ -434,6 +432,7 @@ window.HomeView = (function () {
                     <option value="cbseFirst" ${state.sortBy === 'cbseFirst' ? 'selected' : ''}>CBSE Matched First</option>
                     <option value="name" ${state.sortBy === 'name' ? 'selected' : ''}>Name (A–Z)</option>
                     <option value="schoolId" ${state.sortBy === 'schoolId' ? 'selected' : ''}>DoE School ID</option>
+                    <option value="rating" ${state.sortBy === 'rating' ? 'selected' : ''}>${window.t(window.Ratings.shared ? 'rating.sort' : 'rating.mySort')}</option>
                     <option value="trust" ${state.sortBy === 'trust' ? 'selected' : ''}>Verified Trust First</option>
                     <option value="flagged" ${state.sortBy === 'flagged' ? 'selected' : ''}>Alerts First</option>
                   </select>
