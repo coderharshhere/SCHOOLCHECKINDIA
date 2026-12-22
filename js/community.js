@@ -42,5 +42,37 @@ window.Community = (() => {
       box.textContent = hi?'लाइव रिकॉर्ड लोड नहीं हुए। नीचे दिए लिंक से देखें।':'Live records could not load. Use the links below.';
     }
   }
-  return { origin, hosted, read, panel, bindSchool };
+  function newsPanel(schoolId = '') {
+    const hi = window.APP_STATE.lang === 'hi';
+    const url = origin + '/news' + (schoolId ? '?school=' + encodeURIComponent(schoolId) : '');
+    return `<section id="school-news" class="${schoolId ? 'mb-5' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6'}" ${schoolId ? 'hidden' : ''}>
+      <div class="rounded-2xl border border-slate-200 bg-white px-5 py-4">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <h2 class="text-navy-900 font-display font-bold text-lg"><a class="inline-flex items-center gap-2 hover:underline" href="${url}">
+            <i data-lucide="newspaper" class="w-5 h-5 text-emerald-700"></i>
+            ${schoolId ? (hi ? 'इस स्कूल से जुड़ी खबरें' : 'News about this school') : (hi ? 'ताज़ा खबरें' : 'Latest News')}</a></h2>
+          <a href="${url}" class="text-sm font-semibold text-emerald-800 hover:underline">${hi ? 'सभी खबरें और लेख देखें' : 'All news &amp; articles'} →</a>
+        </div>
+        <div id="news-feed"></div>
+      </div></section>`;
+  }
+  async function bindNews(schoolId) {
+    const box = document.getElementById('news-feed');
+    if (!box || !hosted) return;
+    try {
+      const {posts} = await read('news?limit=3' + (schoolId ? '&school=' + encodeURIComponent(schoolId) : ''));
+      if (!posts.length || !box.isConnected) return;
+      const esc = window.UI.escapeHtml;
+      box.className = 'grid md:grid-cols-3 gap-4 mt-3';
+      box.innerHTML = posts.map(p => `<a href="${origin}/news/${encodeURIComponent(p.id)}"
+        class="group min-w-0 border-t border-slate-200 pt-3">
+        <span class="text-xs font-semibold text-emerald-800">${esc(p.kind)} · ${esc(p.topic)} · ${esc(p.date)}</span>
+        <h3 class="text-navy-900 font-bold mt-1 group-hover:underline break-words" dir="auto">${esc(p.title)}</h3>
+        <p class="text-sm text-slate-600 mt-1 line-clamp-2 break-words" dir="auto">${esc(p.summary)}</p></a>`).join('');
+      box.closest('section').hidden = false;
+    } catch {
+      // The archive link is still usable if the feed is offline.
+    }
+  }
+  return { origin, hosted, read, panel, bindSchool, newsPanel, bindNews };
 })();

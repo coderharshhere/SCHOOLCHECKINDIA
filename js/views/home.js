@@ -410,6 +410,8 @@ window.HomeView = (function () {
           </div>
         </section>
 
+        ${window.Community.newsPanel()}
+
         <!-- Registry Filters & Results -->
         <section id="registry-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 mb-7 space-y-4">

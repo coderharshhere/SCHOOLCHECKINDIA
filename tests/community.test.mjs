@@ -10,6 +10,7 @@ const submit={school,document:pdf,undertaking:'v1',public:'yes',category:'Fees',
 function portal(){
   const sql=new DatabaseSync(':memory:'),objects=new Map();
   sql.exec(readFileSync('community/drizzle/0000_community.sql','utf8'));
+  sql.exec(readFileSync('community/drizzle/0001_school_news.sql','utf8'));
   const env={
     PORTAL_OWNER_EMAIL:'owner@example.org',
     DB:{
@@ -134,4 +135,78 @@ test('school edits and private queues are owner only, ratings are per account',a
   assert.deepEqual((await api('ratings')).ratings[0],{school,total:8,count:2,mine:null});
   await api('rate','member',{school,stars:0});
   assert.equal((await api('ratings')).ratings[0].count,1);
+});
+
+const item={action:'publish',kind:'News',topic:'Admissions',title:'प्रवेश की तारीख',school,
+  body:'आवेदन शुरू हुए।\n## समय\nदस बजे <b>सुबह</b>',author:'स्कूल डेस्क',source:'https://example.org/notice'};
+test('only the owner can write or access drafts, and preview is private and does not save',async()=>{
+  const api=portal();
+  assert.deepEqual(await api('news'),{posts:[],more:false});
+  assert.match(await api('/news/write'),/signin-with-chatgpt/);
+  assert.doesNotMatch(await api('/news/manage','reader',null,403),/id="editor"/);
+  assert.match(await api('/news/write','owner'),/Save draft/);
+  await api('news',null,item,401);
+  await api('news','reader',item,403);
+  await api('news','owner',item,403,'https://other.example');
+  await api('news','owner',{...item,source:'javascript:void(0)'},400);
+  await api('news','owner',{...item,body:''},400);
+  await api('news','owner',{...item,school:'dl-missing'},400);
+  await api('news','owner',{...item,document:pdf},415);
+  const preview=await api('news','owner',{...item,action:'preview'});
+  assert.match(preview.html,/<h2>समय<\/h2>/);
+  assert.match(preview.html,/&lt;b&gt;सुबह/);
+  assert.doesNotMatch(await api('/news/manage','owner'),/प्रवेश/);
+  const {id}=await api('news','owner',{...item,body:'',action:'draft'});
+  assert.match(await api('/news/manage','owner'),/प्रवेश/);
+  assert.match(await api('/news/write?id='+id,'owner'),/प्रवेश/);
+  assert.doesNotMatch(await api('/news/write?id='+id),/प्रवेश/);
+  await api('/news/'+id,null,null,404);
+  assert.doesNotMatch(await api('/news'),/प्रवेश/);
+  assert.deepEqual(await api('news?draft=1'),{posts:[],more:false});
+});
+test('news edits and cover images stay private until publish, old versions cannot overwrite newer drafts',async()=>{
+  const api=portal();
+  const jpg=text=>new Blob([Uint8Array.of(255,216,255),text],{type:'image/jpeg'});
+  const {id}=await api('news','owner',{...item,action:'draft',document:jpg('photo1')});
+  const media='/news/media/'+id;
+  await api(media,null,null,404);
+  await api(media+'?draft=1','reader',null,403);
+  await api(media+'?draft=1',null,null,401);
+  assert.match(await api(media+'?draft=1','owner'),/photo1/);
+  await api('news','owner',{...item,id,revision:1});
+  assert.match(await api(media),/photo1/);
+  assert.match(await api('/news/'+id),/#school\/dl-1234/);
+  const next={...item,id,kind:'Article',title:'Second version',school:''};
+  await api('news','owner',{...next,revision:2,action:'draft',document:jpg('photo2')});
+  assert.match(await api('/news/manage','owner'),/unpublished changes/);
+  assert.match(await api('/news/'+id),/प्रवेश/);
+  assert.match(await api(media),/photo1/);
+  assert.match(await api(media+'?draft=1','owner'),/photo2/);
+  assert.doesNotMatch(await api('/news'),/Second version/);
+  assert.equal((await api('news?school='+school)).posts[0].title,item.title);
+  assert.equal((await api('news?q=second')).posts.length,0);
+  await api('news','owner',{...next,revision:2},409);
+  await api('news','owner',{...next,revision:3});
+  assert.match(await api(media),/photo2/);
+  assert.match(await api('/news/'+id),/Second version/);
+  assert.equal((await api('news?school='+school)).posts.length,0);
+  assert.equal((await api('news?kind=Article&q=second')).posts[0].id,id);
+  await api('news','owner',{id,action:'unpublish',revision:4});
+  await api(media,null,null,404);
+  await api('/news/'+id,null,null,404);
+  assert.equal((await api('news')).posts.length,0);
+  assert.match(await api('/news/manage','owner'),/Second version/);
+  assert.match(await api(media+'?draft=1','owner'),/photo2/);
+});
+test('the news archive orders, filters and pages public posts',async()=>{
+  const api=portal();
+  const first=await api('news','owner',item);
+  const second=await api('news','owner',{...item,kind:'Article',school:'',title:'<Test> & opinion'});
+  const newest=await api('news?limit=1');
+  assert.equal(newest.more,true);
+  assert.equal(newest.posts[0].id,second.id);
+  assert.equal((await api('news?limit=1&page=1')).posts[0].id,first.id);
+  assert.match(await api('/news?kind=Article'),/&lt;Test&gt; &amp; opinion/);
+  assert.doesNotMatch(await api('/news?kind=News'),/opinion/);
+  assert.match(await api('/news?school='+school),/name="school" value="dl-1234"/);
 });

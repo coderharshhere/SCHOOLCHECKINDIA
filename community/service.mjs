@@ -1,3 +1,4 @@
+import { readNews, writeNews } from './news.mjs';
 // Runs only behind the Sites dispatch layer, which supplies authenticated
 // identities. Never trust a client-provided email, role or account ID.
 const directoryOrigin = 'https://coderharshhere.github.io';
@@ -32,7 +33,7 @@ function publicText(text) {
         'Remove personal details. Use Private concern for child safety matters.',400);
 }
 async function bodyOf(req) {
-  const limit=3*1024*1024+64000;
+  const limit=3*1024*1024+150000;
   demand((req.headers.get('content-type')||'').startsWith('multipart/form-data;') && req.body,'Form data required.',415);
   demand(Number(req.headers.get('content-length')||0)<=limit,'File too large.',413);
   const reader=req.body.getReader(), chunks=[];
@@ -102,6 +103,9 @@ async function route(request, env, assets, names, getSnapshot) {
       const headers={...fresh,'Content-Type':contentType+'; charset=utf-8'};
       headers['Content-Security-Policy']=path==='/directory'?policy.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'"):policy;
       return new Response(assets[path],{headers});
+    }
+    if(path==='/news'||path.startsWith('/news/')||path==='/api/news'){
+      return readNews({url,all,one,env,admin,signed,isAdmin,demand,fresh,json});
     }
     if(path==='/api/health') {
       await one('SELECT count(*) FROM members');
@@ -213,6 +217,7 @@ async function route(request, env, assets, names, getSnapshot) {
 
   user();
   demand(request.headers.get('origin')===url.origin && request.headers.get('x-schoolcheck')==='1','Invalid request origin.');
+  if(path==='/api/news') isAdmin();
   const actor=await one('SELECT blocked FROM members WHERE uid=?',uid);
   demand(!actor?.blocked,'This account is blocked.');
   if(!actor) await stmt('INSERT OR IGNORE INTO members(uid,email) VALUES(?,?)',uid,email).run();
@@ -298,6 +303,7 @@ async function route(request, env, assets, names, getSnapshot) {
     return write(stmt("INSERT INTO flags(record,reporter,note) SELECT id,?,? FROM review WHERE id=? AND "+visible+" ON CONFLICT(record,reporter) DO UPDATE SET note=excluded.note",uid,reason,id),action,id);
   }
   isAdmin();
+  if(action==='news') return writeNews({form,one,stmt,schoolName,demand,json,write,readFile,env});
   if(action==='claim-status') {
     const status=field(form,'status',1,16);
     demand(['approved','rejected','revoked'].includes(status),'Invalid decision.',400);

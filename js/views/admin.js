@@ -931,7 +931,7 @@ window.AdminView = (function () {
           <div>
             <div class="flex flex-wrap items-center gap-2 mb-1.5">
               <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">${user.role === 'admin' ? 'SUPER ADMIN' : esc(user.role)}</span>
-              <a class="text-sm underline" href="/?view=admin">Moderation &amp; appeals</a>
+              <a class="text-sm underline" href="/?view=admin">Moderation &amp; appeals</a><a class="text-sm underline" href="/news/write">Write a post</a><a class="text-sm underline" href="/news/manage">Manage posts</a>
               <span class="text-xs text-slate-300">${esc(user.name)} (${esc(user.email)})</span>
             </div>
             <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Super Admin Command Center</h1>

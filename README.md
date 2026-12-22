@@ -15,6 +15,15 @@ The [public directory](https://coderharshhere.github.io/SCHOOLCHECKINDIA/) reads
 - [Super Admin](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=admin) can accept, reject or hide records, verify representatives, block or unblock contributors and edit schools. A decision reason is mandatory. Rejected items remain labelled in the public history unless hidden. Hide sensitive or unlawful uploads promptly. Blocking stops contributions and excludes votes. It does not automatically delete posts or files. Review activity, private reports and flagged items regularly.
 - Each account can update or remove its 1–5 star rating for a school. Ratings are independent of the document vote. Neither is a government determination.
 
+### Publishing school news
+
+Readers can browse [Latest News](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news) without signing in. The homepage and linked school profiles show up to three recent posts using `GET /api/news?limit=3`, with optional `school`, `kind`, `q` and zero-based `page` filters.
+
+1. Sign in with the site owner's ChatGPT account. Open **Super Admin → Write a post** or the [editor](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news/write).
+2. Pick **News** or **Article** and a topic. Enter a headline and the story in Hindi or English. Start a line with `## ` for a subheading. A summary, author name, source URL, directory school and JPG or PNG cover up to 3 MB are optional. Remove personal details, identifying information about children and image metadata before uploading.
+3. **Save draft** keeps changes private. **Preview** opens an unsaved preview. **Publish** makes the post and cover visible to everyone. Use **Copy link** on the public article to share it.
+4. Open [Manage posts](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news/manage) to edit. Saving a new draft leaves the previous public version unchanged until **Publish changes**. **Unpublish** removes the public version and keeps the last saved draft.
+
 ### Hosting and operation
 
 The Worker in `community/` relies on the Sites authentication boundary. Only run it behind the trusted dispatch layer that supplies the account ID and email. Never expose it on an origin where callers can set these headers. Bind D1 as `DB`, R2 as `BUCKET` and the owner's sign-in email as the server-only secret `PORTAL_OWNER_EMAIL`. No client password, local storage value or posted role authorises an administrator. Protect the owner account with MFA and review permissions when ownership changes.

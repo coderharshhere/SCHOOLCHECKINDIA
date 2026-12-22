@@ -200,6 +200,8 @@ window.APP_STATE = {
   }
 
   function bindViewSpecificEvents() {
+    const {route, schoolId} = window.APP_STATE;
+    if (route === 'home' || route === 'profile') window.Community.bindNews(route === 'profile' ? schoolId : '');
     if (window.APP_STATE.route === 'profile') {
       window.Ratings.bind(window.APP_STATE.schoolId);
       window.Community.bindSchool(window.APP_STATE.schoolId);

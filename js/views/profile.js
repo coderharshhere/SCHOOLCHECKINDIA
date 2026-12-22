@@ -598,6 +598,7 @@ window.ProfileView = (function () {
 
         ${window.Ratings.panel(school.id)}
         ${window.Community.panel(school.id)}
+        ${window.Community.newsPanel(school.id)}
 
         <div class="border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar no-print">
           <div class="flex items-center gap-1 min-w-max">

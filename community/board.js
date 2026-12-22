@@ -135,7 +135,7 @@ async function adminPage() {
   const tabs={disputes:'School objections',claims:'School requests',private:'Private concerns',flags:'Reported items',records:'All records',people:'Accounts',audit:'Activity'};
   const tab=query.get('tab')||'disputes';
   const data=await get('admin?tab='+enc(tab)+'&page='+page);
-  return intro+'<a href="/directory#admin">Manage school directory →</a><div class="filters">'+Object.entries(tabs).map(([k,v])=>'<a class="button secondary '+(k===tab?'selected':'')+'" href="/?view=admin&amp;tab='+k+'">'+v+'</a>').join('')+'</div>'+
+  return intro+'<div class="actions"><a class="button" href="/news/write">＋ Write a post</a><a class="button secondary" href="/news/manage">Manage posts</a><a href="/directory#admin">Manage school directory →</a></div><div class="filters">'+Object.entries(tabs).map(([k,v])=>'<a class="button secondary '+(k===tab?'selected':'')+'" href="/?view=admin&amp;tab='+k+'">'+v+'</a>').join('')+'</div>'+
     (data.rows.length?data.rows.slice(0,20).map(r=>adminCard(r,tab)).join(''):'<p class="panel">No entries in this queue.</p>')+pagination(data.rows.length>20);
 }
 main.addEventListener('submit',async event=>{

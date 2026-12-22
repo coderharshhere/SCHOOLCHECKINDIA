@@ -95,25 +95,29 @@
         </a>
 
         <!-- Desktop Navigation Links -->
-        <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
-          <a href="#home" data-nav="home" class="nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+        <nav class="hidden xl:flex items-center gap-1" aria-label="Main navigation">
+          <a href="#home" data-nav="home" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="search" class="w-4 h-4"></i>
             <span data-i18n="nav.search">Verify School</span>
           </a>
-          <a href="#compare" data-nav="compare" class="nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+          <a href="#compare" data-nav="compare" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="scale" class="w-4 h-4"></i>
             <span data-i18n="nav.compare">Compare</span>
             <span id="nav-compare-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-navy-800 text-white text-[11px] font-bold">0</span>
           </a>
-          <a href="#records" data-nav="records" class="nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+          <a href="#records" data-nav="records" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="file-text" class="w-4 h-4"></i>
             <span>Public Records</span>
           </a>
-          <a href="#report" data-nav="report" class="nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+          <a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+            <i data-lucide="newspaper" class="w-4 h-4"></i>
+            <span data-i18n="nav.news">Latest News</span>
+          </a>
+          <a href="#report" data-nav="report" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="flag" class="w-4 h-4"></i>
             <span data-i18n="nav.report">Community</span>
           </a>
-          <a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=admin" class="nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
+          <a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=admin" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="lock" class="w-4 h-4"></i>
             <span data-i18n="nav.admin">Admin Panel</span>
             <span id="nav-admin-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[11px] font-bold">0</span>
@@ -126,7 +130,7 @@
             <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-300"></i>
             <span data-i18n="nav.reportCta">Add record</span>
           </a>
-          <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="Toggle menu" aria-expanded="false">
+          <button id="mobile-menu-btn" type="button" class="xl:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="Toggle menu" aria-expanded="false">
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
         </div>
@@ -134,7 +138,7 @@
     </div>
 
     <!-- Mobile Navigation Drawer -->
-    <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
+    <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
       <a href="#home" data-nav="home" class="mobile-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
         <i data-lucide="search" class="w-4 h-4"></i>
         <span data-i18n="nav.search">Verify School</span>
@@ -149,6 +153,10 @@
       <a href="#records" data-nav="records" class="mobile-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
         <i data-lucide="file-text" class="w-4 h-4"></i>
         <span>Public Records & Orders</span>
+      </a>
+      <a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news" class="mobile-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+        <i data-lucide="newspaper" class="w-4 h-4"></i>
+        <span data-i18n="nav.news">Latest News</span>
       </a>
       <a href="#report" data-nav="report" class="mobile-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
         <i data-lucide="flag" class="w-4 h-4"></i>
@@ -215,6 +223,7 @@
           <ul class="space-y-2 text-sm text-slate-400">
             <li><a href="#home" data-nav="home" class="hover:text-white transition-colors" data-i18n="nav.search">Verify School</a></li>
             <li><a href="#compare" data-nav="compare" class="hover:text-white transition-colors" data-i18n="nav.compare">Compare</a></li>
+            <li><a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/news" class="hover:text-white transition-colors" data-i18n="nav.news">Latest News</a></li>
             <li><a href="#report" data-nav="report" class="hover:text-white transition-colors" data-i18n="nav.report">Community</a></li>
             <li><a href="https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=admin" class="hover:text-white transition-colors" data-i18n="nav.admin">Admin Panel</a></li>
           </ul>

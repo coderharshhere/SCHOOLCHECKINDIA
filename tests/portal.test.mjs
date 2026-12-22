@@ -43,6 +43,8 @@ test('static portal boots, searches and renders every profile and record tab in 
   ] });
   const state = w.APP_STATE;
   assert.match(root.innerHTML, /7,846/);
+  assert.match(root.innerHTML, /Latest News/);
+  assert.match(root.innerHTML, /chatgpt\.site\/news"/);
   assert.equal(state.compareIds.join(','), id);
   assert.match(w.CompareView.render(state), /4.0\/5/);
   assert.match(w.Ratings.badge('cbse-2788046'), /Unrated/);
@@ -56,6 +58,8 @@ test('static portal boots, searches and renders every profile and record tab in 
     for (const profileTab of ['overview','recognition','legal','safety','fees','tips']) {
       const html = w.ProfileView.render(id, { ...state, profileTab });
       assert.match(html, /id="rating-form"/);
+      assert.match(html, /\/news\?school=dl-1001153/);
+      assert.match(html, lang === 'en' ? /News about this school/ : /इस स्कूल से जुड़ी खबरें/);
       assert.equal(html.match(/type="radio"/g).length, 5);
       assert.match(html, /value="4" required checked/);
       assert.match(html, lang === 'en' ? /This browser only/ : /केवल इस ब्राउज़र में/);

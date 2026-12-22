@@ -4,6 +4,8 @@ import vm from 'node:vm';
 const root=fs.existsSync('portal/index.html')?'portal/':'../';
 const read=path=>fs.readFileSync(path,'utf8');
 const assets={'/':read('board.html'),'/board.js':read('board.js'),'/board.css':read('board.css'),'/editor.css':read('editor.css')};
+assets['/news.js']=read('news.js');
+assets['/news.css']=read('news.css');
 const html=read(root+'index.html').replace(/<link rel="preconnect"[\s\S]+?(?=<link rel="stylesheet" href="css\/styles.css")/,'<link rel="stylesheet" href="/editor.css">\n  ');
 assets['/directory']=html;
 for(const [,path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) assets['/'+path]=read(root+path);
@@ -24,6 +26,8 @@ for(const s of schools) {
   if(records.feeOrders.length||records.cbseHistory.length||records.registerEntry) snapshot.records[id]=records;
 }
 fs.mkdirSync('worker',{recursive:true});
-fs.writeFileSync('worker/index.js',read('service.mjs').replace('export function makeService','function makeService')+
+// Inline the newsroom module for the single-file Worker target.
+const service=read('service.mjs').replace("import { readNews, writeNews } from './news.mjs';",'');
+fs.writeFileSync('worker/index.js',read('news.mjs')+'\n'+service.replace('export function makeService','function makeService')+
   '\nexport default makeService('+JSON.stringify(assets)+','+JSON.stringify(names)+','+JSON.stringify(JSON.stringify(snapshot))+');\n');
 console.log('Bundled '+schools.length+' directory profiles and '+Object.keys(assets).length+' assets.');
