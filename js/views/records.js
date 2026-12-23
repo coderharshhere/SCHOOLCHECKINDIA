@@ -280,17 +280,43 @@ window.RecordsView = (function () {
     `;
   }
 
-  function renderRegisterTab(data) {
+  function renderRegisterTab(data, state) {
+    const stFilter = state?.recordsRegisterState || 'All';
+    const mpReg = (window.MP_REGISTER || []).map((r) => ({
+      school: r.name,
+      affNo: r.affNo,
+      status: r.registerStatus || 'Disaffiliated',
+      district: r.district,
+      level: r.levelOrStatus || '—',
+      profileUrl: r.url || '',
+      directoryUrl: window.MP_META?.directoryUrl || 'https://saras.cbse.gov.in/SARAS/AffiliatedList/ListOfSchdirReport',
+      stateCode: 'MP',
+      stateName: 'Madhya Pradesh'
+    }));
+    const dlReg = (data.register || []).map((r) => ({ ...r, stateCode: 'DL', stateName: 'NCT of Delhi' }));
+    const combined = [...dlReg, ...mpReg];
+    const shown = stFilter === 'All' ? combined : combined.filter((r) => r.stateCode === stFilter);
+
     return `
       <div class="space-y-4">
         <div class="bg-slate-100 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700">
-          <strong>SARAS Status Register (20 Dec 2026):</strong> The register gives no reason here. A board status alone does not establish a school closure or a crime. One demonstration row was excluded.
+          <strong>SARAS Status Register (Delhi + Madhya Pradesh):</strong> The register gives no reason here. A board status alone does not establish a school closure or a crime. Demonstration rows were excluded and state names matched exactly.
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          ${[
+            ['All', `All States (${combined.length})`],
+            ['DL', `NCT of Delhi (${dlReg.length})`],
+            ['MP', `Madhya Pradesh (${mpReg.length})`]
+          ].map(([code, lbl]) => `
+            <button type="button" data-records-reg-state="${code}" class="px-3.5 py-1.5 rounded-full font-semibold border ${stFilter === code ? 'bg-navy-800 text-white border-navy-800' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${lbl}</button>
+          `).join('')}
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-x-auto">
-          <table class="w-full min-w-[780px] text-left text-xs">
+          <table class="w-full min-w-[820px] text-left text-xs">
             <thead class="bg-navy-800 text-white text-[11px] uppercase tracking-wider">
               <tr>
                 <th class="px-4 py-3">School Name</th>
+                <th class="px-3 py-3">State</th>
                 <th class="px-3 py-3">CBSE No.</th>
                 <th class="px-3 py-3">SARAS Status</th>
                 <th class="px-3 py-3">District</th>
@@ -299,9 +325,10 @@ window.RecordsView = (function () {
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              ${data.register.map((r) => `
+              ${shown.map((r) => `
                 <tr class="hover:bg-slate-50/70">
                   <td class="px-4 py-2.5 font-bold text-navy-900">${esc(r.school)}</td>
+                  <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">${esc(r.stateCode)}</span></td>
                   <td class="px-3 py-2.5 font-mono text-slate-800">${esc(r.affNo)}</td>
                   <td class="px-3 py-2.5">
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'Closed' ? 'bg-slate-800 text-white' : 'bg-red-100 text-red-800'}">${esc(r.status)}</span>
@@ -410,7 +437,7 @@ window.RecordsView = (function () {
       ['fee-orders', `Fee Orders (${c.feeOrdersTotal})`, 'indian-rupee'],
       ['proceedings', `Court Orders (${c.proceedings})`, 'gavel'],
       ['cbse-history', `CBSE History (${c.cbseHistory})`, 'history'],
-      ['register', `Disaffiliated / Closed (${c.sarasDisaffiliated + c.sarasClosed})`, 'ban'],
+      ['register', `Disaffiliated / Closed (${c.sarasDisaffiliated + c.sarasClosed + (window.MP_REGISTER?.length || 0)})`, 'ban'],
       ['fire', `Fire Safety (${c.fireSafetyLetters})`, 'flame'],
       ['safety', `Child Safety Anon. (${c.childSafetyTotal})`, 'shield-alert'],
       ['petitions', `Fee Petitions (${c.feePetitions})`, 'file-text'],
@@ -442,7 +469,7 @@ window.RecordsView = (function () {
             : tab === 'fee-orders' ? renderFeeOrdersTab(data, state)
             : tab === 'proceedings' ? renderProceedingsTab(data)
             : tab === 'cbse-history' ? renderCbseHistoryTab(data, state)
-            : tab === 'register' ? renderRegisterTab(data)
+            : tab === 'register' ? renderRegisterTab(data, state)
             : tab === 'fire' ? renderFireTab(data)
             : tab === 'petitions' ? renderPetitionsTab(data, state)
             : renderGuidanceTab(data)}

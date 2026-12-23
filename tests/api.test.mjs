@@ -52,10 +52,13 @@ test('serves the shared UI and only its static assets', async () => {
 
 test('search covers the full snapshot and preserves school codes and districts', async () => {
   const { schools } = await get('/api/health');
-  assert.equal(schools, 7846);
-  const last = await get('/api/schools?offset=7845&limit=1');
-  assert.equal(last.schools[0].id, 'cbse-2788046');
-  assert.equal(last.schools[0].district, 'New Delhi');
+  assert.equal(schools, 9612);
+  const dlLast = await get('/api/schools?state=DL&offset=7845&limit=1');
+  assert.equal(dlLast.schools[0].id, 'cbse-2788046');
+  assert.equal(dlLast.schools[0].district, 'New Delhi');
+  const mpRes = await get('/api/schools?state=MP&q=bhopal');
+  assert.ok(mpRes.total >= 100);
+  assert.equal(mpRes.schools[0].stateCode, 'MP');
   const result = await get('/api/schools?q=2788046');
   assert.equal(result.schools[0].id, 'cbse-2788046');
   assert.equal((await get('/api/schools?q=dwarka')).schools.length, 24);

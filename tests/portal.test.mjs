@@ -42,9 +42,15 @@ test('static portal boots, searches and renders every profile and record tab in 
     ['schoolcheck_rating_v1:cbse-2788046', '9']
   ] });
   const state = w.APP_STATE;
-  assert.match(root.innerHTML, /7,846/);
+  assert.match(root.innerHTML, /9,612/);
   assert.match(root.innerHTML, /Latest News/);
   assert.match(root.innerHTML, /chatgpt\.site\/news"/);
+  assert.equal(w.Store.getStateCounts().byCode.DL, 7846);
+  assert.equal(w.Store.getStateCounts().byCode.MP, 1766);
+  assert.equal(w.Store.getStateCounts().liveCount, 2);
+  assert.equal(w.Store.getStateCounts().totalStatesAndUTs, 36);
+  assert.equal(w.Store.getSchoolById('mp-1000001').stateCode, 'MP');
+  assert.equal(w.MP_REGISTER.length, 35);
   assert.equal(state.compareIds.join(','), id);
   assert.match(w.CompareView.render(state), /4.0\/5/);
   assert.match(w.Ratings.badge('cbse-2788046'), /Unrated/);

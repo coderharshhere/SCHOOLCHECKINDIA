@@ -21,6 +21,7 @@ window.APP_STATE = {
   sortBy: 'cbseFirst',
   page: 1,
   filters: {
+    state: 'All',
     district: 'All',
     management: 'All',
     board: 'All',
@@ -36,10 +37,11 @@ window.APP_STATE = {
   adminSearch: '',
   adminPage: 1,
   adminPageSize: 25,
-  adminFilters: { district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' },
+  adminFilters: { state: 'All', district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' },
   adminSelectedIds: [],
   recordsTab: 'summary',
   recordsSafetyFilter: 'All',
+  recordsRegisterState: 'All',
   recordsFeeSearch: '',
   recordsFeeSession: 'All',
   recordsFeeType: 'All',
@@ -170,7 +172,7 @@ window.APP_STATE = {
   function resetAllFilters() {
     window.APP_STATE.searchQuery = '';
     window.APP_STATE.page = 1;
-    window.APP_STATE.filters = { district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All' };
+    window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All' };
     render();
   }
 
@@ -245,6 +247,13 @@ window.APP_STATE = {
       render();
     });
 
+    document.getElementById('state-select')?.addEventListener('change', (e) => {
+      window.APP_STATE.filters.state = e.target.value;
+      window.APP_STATE.filters.district = 'All';
+      window.APP_STATE.page = 1;
+      render();
+    });
+
     document.getElementById('district-select')?.addEventListener('change', (e) => {
       window.APP_STATE.filters.district = e.target.value;
       window.APP_STATE.page = 1;
@@ -285,7 +294,7 @@ window.APP_STATE = {
     document.getElementById('admin-reset-filters-btn')?.addEventListener('click', () => {
       window.APP_STATE.adminSearch = '';
       window.APP_STATE.adminPage = 1;
-      window.APP_STATE.adminFilters = { district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' };
+      window.APP_STATE.adminFilters = { state: 'All', district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' };
       render();
     });
 
@@ -610,6 +619,8 @@ window.APP_STATE = {
       const id = actionEl.getAttribute('data-id');
       if (act === 'open-sources') {
         window.HomeView.openSourcesModal();
+      } else if (act === 'open-states') {
+        window.HomeView.openStatesModal();
       } else if (act === 'rate-school' && id) {
         window.APP_STATE.profileTab = 'overview';
         navigate('profile', id);
@@ -671,6 +682,26 @@ window.APP_STATE = {
     const recCbseAct = e.target.closest('[data-records-cbse-action]');
     if (recCbseAct) {
       window.APP_STATE.recordsCbseAction = recCbseAct.getAttribute('data-records-cbse-action');
+      render();
+      return;
+    }
+
+    const statePill = e.target.closest('[data-select-state]');
+    if (statePill) {
+      window.APP_STATE.filters.state = statePill.getAttribute('data-select-state') || 'All';
+      window.APP_STATE.filters.district = 'All';
+      window.APP_STATE.page = 1;
+      window.UI.closeModal();
+      render();
+      setTimeout(() => {
+        document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+      return;
+    }
+
+    const recRegState = e.target.closest('[data-records-reg-state]');
+    if (recRegState) {
+      window.APP_STATE.recordsRegisterState = recRegState.getAttribute('data-records-reg-state') || 'All';
       render();
       return;
     }

@@ -92,6 +92,7 @@ window.Store = (function () {
       udiseCheck: udiseCheck || (udise ? 'Listed' : 'Missing'),
       city: 'Delhi',
       state: 'NCT of Delhi',
+      stateCode: 'DL',
       district,
       zone,
       mcdZone,
@@ -213,6 +214,7 @@ window.Store = (function () {
       udiseCheck: 'Missing',
       city: 'Delhi',
       state: 'NCT of Delhi',
+      stateCode: 'DL',
       district: niceDist,
       zone: '',
       mcdZone: '',
@@ -295,6 +297,124 @@ window.Store = (function () {
     };
   }
 
+  /**
+   * Hydrates a live Madhya Pradesh CBSE SARAS record from `js/mp-data.js`:
+   * [0:affNo, 1:schoolCode, 2:name, 3:district, 4:level, 5:address,
+   *  6:principal, 7:websiteRaw, 8:websiteUrl, 9:sno, 10:url, 11:pincode]
+   */
+  function hydrateMpSarasRow(r) {
+    const affNo = String(r[0] || '');
+    const cbseSchoolCode = String(r[1] || '');
+    const name = r[2] || 'Unnamed MP CBSE School';
+    const rawDist = r[3] || '';
+    const sarasLevel = r[4] || '';
+    const sarasAddress = r[5] || '';
+    const principal = r[6] || '';
+    const websiteRaw = r[7] || '';
+    const websiteUrl = r[8] || '';
+    const sarasSno = String(r[9] || '');
+    const sarasUrl = r[10] || '';
+    const pincode = r[11] || '';
+
+    const niceDist = rawDist
+      ? rawDist.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())
+      : 'Madhya Pradesh';
+
+    return {
+      id: `mp-${affNo}`,
+      schoolId: `MP-SARAS-${affNo}`,
+      isRealDirectory: true,
+      isSarasOnly: true,
+      sarasListed: true,
+      name,
+      shortName: name.length > 32 ? name.slice(0, 30) + '…' : name,
+      udiseCode: 'Not in SARAS',
+      udiseCheck: 'Missing',
+      city: niceDist,
+      state: 'Madhya Pradesh',
+      stateCode: 'MP',
+      district: niceDist,
+      zone: '',
+      mcdZone: '',
+      management: 'CBSE SARAS (MP)',
+      area: `${rawDist || 'MADHYA PRADESH'} (MP)`,
+      pincode,
+      address: sarasAddress || `${niceDist}, Madhya Pradesh`,
+      origNameAddr: '',
+      splitFlag: '',
+      srcSerial: sarasSno,
+      phone: 'Not Listed',
+      gender: 'Not Listed',
+      shift: 'Not Listed',
+      lat: null,
+      lng: null,
+      coordCheck: 'Missing',
+      website: websiteRaw || 'Not Listed',
+      websiteUrl,
+      principal,
+      established: '—',
+      board: 'CBSE',
+      boardRaw: `CBSE ${affNo}`,
+      affiliationCode: affNo,
+      cbseSchoolCode,
+      sarasName: name,
+      sarasDistrict: rawDist,
+      sarasLevel,
+      sarasAddress,
+      sarasSno,
+      sarasUrl,
+      cbseMatchType: 'SARAS MP',
+      recognition: {
+        status: 'Listed (Expiry Unverified)',
+        registrationNumber: `CBSE Aff: ${affNo}`,
+        validUntil: '',
+        educationAct: 'CBSE Affiliation (Verify MP State / RTE Recognition Separately)',
+        authority: 'CBSE SARAS 7.0 — Madhya Pradesh (State Code 10)',
+        acceptingAdmissionsWithIssue: false
+      },
+      levels: mapLevelToFilterGroups(sarasLevel),
+      levelLabel: sarasLevel || 'Not Listed',
+      approvedClasses: sarasLevel || 'Check SARAS Record',
+      advertisedClasses: 'Not Verified',
+      unapprovedClassAlert: false,
+      alertNote: '',
+      legalStatus: 'Unverified',
+      legalCases: [],
+      safety: {
+        pocsoStatus: 'Unverified',
+        pocsoRecords: [],
+        checklist: {
+          cctv: { status: 'Unverified', note: 'Not included in CBSE SARAS summary — check Mandatory Public Disclosure or campus.' },
+          policeVerification: { status: 'Unverified', note: 'Not included in CBSE SARAS summary — verify on campus.' },
+          fireNoc: { status: 'Unverified', note: 'Verify Fire NOC directly with MP municipal/district authorities.' },
+          buildingSafety: { status: 'Unverified', note: 'Not included in CBSE SARAS summary — verify structural stability certificate.' },
+          femaleAttendant: { status: 'Unverified', note: 'Not included in CBSE SARAS summary — verify with school transport desk.' },
+          poshCommittee: { status: 'Unverified', note: 'Not included in CBSE SARAS summary — verify committee notice on campus.' }
+        }
+      },
+      fees: {
+        status: 'Unverified',
+        tuitionAnnual: 0,
+        developmentAnnual: 0,
+        transportAnnual: 0,
+        policyText: 'Unverified',
+        booksUniformPolicy: 'Unverified — confirm open-market book & uniform policy directly with school.',
+        feeRegulationNote: 'No school-level fee structure verified in this directory import.'
+      },
+      academics: {
+        studentTeacherRatio: '—',
+        boardPassRateX: 'Unverified',
+        boardPassRateXII: 'Unverified',
+        avgScoreXII: 'Unverified',
+        totalStudents: 0,
+        totalTeachers: 0
+      },
+      verifiedTips: [],
+      lastVerified: window.MP_META?.asOfDate || '2026-12-23',
+      verifiedBy: 'CBSE SARAS 7.0 Live Import (MP)'
+    };
+  }
+
   function rebuildIndex() {
     const out = [];
     const map = new Map();
@@ -327,6 +447,16 @@ window.Store = (function () {
       map.set(finalObj.id, finalObj);
     }
 
+    // 4. Madhya Pradesh CBSE SARAS 7.0 live records (1,766 rows)
+    const mpRows = window.MP_SARAS_ROWS || [];
+    for (let i = 0; i < mpRows.length; i++) {
+      const s = hydrateMpSarasRow(mpRows[i]);
+      if (deletedIds.has(s.id)) continue;
+      const finalObj = overridesMap[s.id] ? deepMerge(s, overridesMap[s.id]) : s;
+      out.push(finalObj);
+      map.set(finalObj.id, finalObj);
+    }
+
     schoolsCache = out;
     schoolsById = map;
   }
@@ -349,7 +479,8 @@ window.Store = (function () {
   function updateSourcePill() {
     if (typeof document === 'undefined') return;
     const pill = document.getElementById('data-source-pill');
-    if (pill) pill.textContent = (mode === 'offline' ? 'Snapshot only' : 'DoE + SARAS') + ' • ' + schoolsCache.length.toLocaleString('en-IN');
+    const liveStates = getStateCounts().liveCount;
+    if (pill) pill.textContent = (mode === 'offline' ? 'Snapshot only' : `${liveStates} States Live`) + ' • ' + schoolsCache.length.toLocaleString('en-IN');
   }
 
   async function init() {
@@ -404,9 +535,26 @@ window.Store = (function () {
     };
   }
 
+  function getStateCounts() {
+    const byCode = {};
+    for (let i = 0; i < schoolsCache.length; i++) {
+      const c = schoolsCache[i].stateCode || 'OTHER';
+      byCode[c] = (byCode[c] || 0) + 1;
+    }
+    const states = window.INDIA_STATES || [];
+    const liveCount = states.filter((st) => (byCode[st.code] || 0) > 0).length;
+    return { byCode, liveCount, totalStatesAndUTs: states.length || 36 };
+  }
+
   function getMeta() {
     const base = window.DELHI_META || { sources: [], notes: [], districtCounts: {}, managementCounts: {} };
-    return { ...base, cbse: window.CBSE_SARAS_META || null, records: window.DELHI_RECORDS?.meta || null };
+    return {
+      ...base,
+      cbse: window.CBSE_SARAS_META || null,
+      records: window.DELHI_RECORDS?.meta || null,
+      mp: window.MP_META || null,
+      mpRegister: window.MP_REGISTER || []
+    };
   }
   function getCurrentUser() { return authUser; }
   function logout() {
@@ -541,7 +689,12 @@ window.Store = (function () {
     const sarasOnly = window.CBSE_SARAS_UNMATCHED || [];
     for (let i = 0; i < sarasOnly.length; i++) {
       const sid = `cbse-${sarasOnly[i][0]}`;
-      if (deletedIds.has(sid)) deletedList.push({ id: sid, name: sarasOnly[i][2] || sid, schoolId: `SARAS-${sarasOnly[i][0]}`, source: 'CBSE SARAS' });
+      if (deletedIds.has(sid)) deletedList.push({ id: sid, name: sarasOnly[i][2] || sid, schoolId: `SARAS-${sarasOnly[i][0]}`, source: 'Delhi CBSE SARAS' });
+    }
+    const mpRows = window.MP_SARAS_ROWS || [];
+    for (let i = 0; i < mpRows.length; i++) {
+      const sid = `mp-${mpRows[i][0]}`;
+      if (deletedIds.has(sid)) deletedList.push({ id: sid, name: mpRows[i][2] || sid, schoolId: `MP-SARAS-${mpRows[i][0]}`, source: 'MP CBSE SARAS' });
     }
     return {
       overrideIds: Object.keys(overridesMap),
@@ -644,6 +797,7 @@ window.Store = (function () {
     getSchools,
     getSchoolById,
     getMeta,
+    getStateCounts,
     getPublicRecordsForSchool,
     getCurrentUser,
     logout,

@@ -19,9 +19,10 @@ window.AdminView = (function () {
     const af = state?.adminFilters || {};
     return allSchools.filter((s) => {
       if (aq) {
-        const hay = `${s.name} ${s.sarasName || ''} ${s.schoolId} ${s.udiseCode} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.principal || ''} ${s.phone || ''} ${s.district} ${s.sarasDistrict || ''} ${s.management} ${s.pincode} ${s.address}`.toLowerCase();
+        const hay = `${s.name} ${s.sarasName || ''} ${s.state || ''} ${s.stateCode || ''} ${s.schoolId} ${s.udiseCode} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.principal || ''} ${s.phone || ''} ${s.district} ${s.sarasDistrict || ''} ${s.management} ${s.pincode} ${s.address}`.toLowerCase();
         if (!hay.includes(aq)) return false;
       }
+      if (af.state && af.state !== 'All' && s.stateCode !== af.state) return false;
       if (af.district && af.district !== 'All' && s.district !== af.district) return false;
       if (af.management && af.management !== 'All' && s.management !== af.management) return false;
       if (af.source && af.source !== 'All') {
@@ -87,7 +88,12 @@ window.AdminView = (function () {
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 text-xs">
+            <select data-admin-filter="state" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-bold text-navy-900 focus:border-navy-600 focus:outline-none">
+              <option value="All" ${!af.state || af.state === 'All' ? 'selected' : ''}>All States</option>
+              <option value="DL" ${af.state === 'DL' ? 'selected' : ''}>NCT of Delhi (DL)</option>
+              <option value="MP" ${af.state === 'MP' ? 'selected' : ''}>Madhya Pradesh (MP)</option>
+            </select>
             <select data-admin-filter="district" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-700 focus:border-navy-600 focus:outline-none">
               <option value="All" ${!af.district || af.district === 'All' ? 'selected' : ''}>All Districts</option>
               ${districts.map((d) => `<option value="${esc(d)}" ${af.district === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}

@@ -12,7 +12,7 @@ import { runInNewContext } from 'node:vm';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = file => readFileSync(join(root, file), 'utf8');
 const window = {};
-for (const name of ['delhi-data', 'cbse-data', 'delhi-records', 'directory', 'store']) {
+for (const name of ['states-config', 'delhi-data', 'cbse-data', 'delhi-records', 'mp-data', 'directory', 'store']) {
   runInNewContext(read('js/' + name + '.js'), { window }, { filename: name + '.js' });
 }
 const { Store, Directory } = window;
@@ -27,8 +27,8 @@ for (const [, path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js
   assets.set('/' + path, read(path));
 }
 
-function summary({ id, schoolId, name, board, affiliationCode, district, address, pincode, udiseCode, levelLabel }) {
-  return { id, schoolId, name, board, affiliationCode, district, address, pincode, udiseCode, levelLabel };
+function summary({ id, schoolId, name, state, stateCode, board, affiliationCode, district, address, pincode, udiseCode, levelLabel }) {
+  return { id, schoolId, name, state, stateCode, board, affiliationCode, district, address, pincode, udiseCode, levelLabel };
 }
 
 function openRatings(file) {
@@ -108,7 +108,9 @@ export function createPortal(file = process.env.RATINGS_DB || join(homedir(), '.
         const offset = Number(query.get('offset') ?? 0);
         if (q.length > 160 || !Number.isInteger(limit) || limit < 1 || limit > 100 ||
             !Number.isSafeInteger(offset) || offset < 0) return fail(400, 'Invalid query or pagination');
-        const matches = Directory.search(schools, q);
+        const stCode = (query.get('state') || '').trim().toUpperCase();
+        const pool = stCode && stCode !== 'ALL' ? schools.filter(s => s.stateCode === stCode) : schools;
+        const matches = Directory.search(pool, q);
         return ok({ snapshot, total: matches.length, offset, limit, schools: matches.slice(offset, offset + limit).map(summary) });
       }
       const detail = path.match(/^\/api\/schools\/([\w-]+)(\/records)?$/);

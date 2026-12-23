@@ -97,8 +97,8 @@ window.ProfileView = (function () {
           </div>
           <dl class="divide-y divide-slate-100 text-sm">
             <div class="py-2.5 flex justify-between gap-4">
-              <dt class="text-slate-500">DoE School ID</dt>
-              <dd class="font-mono font-bold ${school.isSarasOnly ? 'text-slate-500 text-xs' : 'text-navy-900'}">${school.isSarasOnly ? 'Not Matched (SARAS Only)' : esc(school.schoolId || '—')}</dd>
+              <dt class="text-slate-500">${school.stateCode === 'MP' ? 'State Directory Ref' : 'DoE School ID'}</dt>
+              <dd class="font-mono font-bold ${school.isSarasOnly ? 'text-slate-500 text-xs' : 'text-navy-900'}">${school.stateCode === 'MP' ? 'MP State ID Pending (SARAS)' : school.isSarasOnly ? 'Not Matched (SARAS Only)' : esc(school.schoolId || '—')}</dd>
             </div>
             <div class="py-2.5 flex justify-between gap-4">
               <dt class="text-slate-500">UDISE+ Code</dt>
@@ -138,7 +138,7 @@ window.ProfileView = (function () {
             ${window.Ratings.shared && !window.Store.isCustomSchool(school.id)
               ? `<a class="underline" href="${window.Community.hosted ? window.Community.origin + '/' : ''}api/schools/${encodeURIComponent(school.id)}/records" target="_blank" rel="noopener noreferrer">Public records (JSON)</a>` : ''}
           </div>
-          ${school.isSarasOnly ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>Separate Checks:</strong> This school is listed in the CBSE SARAS directory (19 Dec 2026) and was not auto-matched to a DoE School ID to avoid false matches. Board affiliation and government recognition are separate checks — open the CBSE SARAS link to check the affiliation period.</p>` : ''}
+          ${school.isSarasOnly ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>Separate Checks:</strong> ${school.stateCode === 'MP' ? 'This school was fetched live from the official CBSE SARAS 7.0 directory for Madhya Pradesh. Verify MP state recognition / RTE status separately on MP Education Portal, RTE Portal MP, or UDISE+ KYS (State Code 23).' : 'This school is listed in the CBSE SARAS directory (19 Dec 2026) and was not auto-matched to a DoE School ID to avoid false matches. Board affiliation and government recognition are separate checks — open the CBSE SARAS link to check the affiliation period.'}</p>` : ''}
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-card print-break-avoid">
@@ -557,7 +557,7 @@ window.ProfileView = (function () {
               <div class="flex flex-wrap items-center gap-2">
                 ${window.UI.recognitionBadge(school.recognition.status)}
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-navy-50 text-navy-800 border border-navy-200">${esc(school.management)}</span>
-                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${esc(school.district)} • Zone ${esc(school.zone || '—')}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${esc(school.state || 'India')} • ${esc(school.district)}${school.zone ? ` • Zone ${esc(school.zone)}` : ''}</span>
                 ${school.board === 'CBSE' ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">${esc(school.boardRaw)}</span>` : ''}
               </div>
               <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900 tracking-tight">${esc(school.name)}</h1>

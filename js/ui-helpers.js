@@ -214,7 +214,20 @@ window.UI = (function () {
     '110092': { name: 'Preet Vihar / IP Extn', lat: 28.6370, lng: 77.2980 },
     '110094': { name: 'Karawal Nagar / Sonia Vihar', lat: 28.7200, lng: 77.2650 },
     '110095': { name: 'Dilshad Garden / Vivek Vihar', lat: 28.6810, lng: 77.3170 },
-    '110096': { name: 'Vasundhara Enclave / Kondli', lat: 28.6020, lng: 77.3220 }
+    '110096': { name: 'Vasundhara Enclave / Kondli', lat: 28.6020, lng: 77.3220 },
+    // Madhya Pradesh major city hubs
+    '452001': { name: 'Indore (MP)', lat: 22.7196, lng: 75.8577 },
+    '462001': { name: 'Bhopal (MP)', lat: 23.2599, lng: 77.4126 },
+    '474001': { name: 'Gwalior (MP)', lat: 26.2183, lng: 78.1828 },
+    '482001': { name: 'Jabalpur (MP)', lat: 23.1815, lng: 79.9864 },
+    '456001': { name: 'Ujjain (MP)', lat: 23.1765, lng: 75.7885 },
+    '470001': { name: 'Sagar (MP)', lat: 23.8388, lng: 78.7378 },
+    '486001': { name: 'Rewa (MP)', lat: 24.5362, lng: 81.3037 },
+    '485001': { name: 'Satna (MP)', lat: 24.6005, lng: 80.8322 },
+    '455001': { name: 'Dewas (MP)', lat: 22.9676, lng: 76.0534 },
+    '461001': { name: 'Narmadapuram (MP)', lat: 22.7470, lng: 77.7270 },
+    '480001': { name: 'Chhindwara (MP)', lat: 22.0574, lng: 78.9382 },
+    '457001': { name: 'Ratlam (MP)', lat: 23.3315, lng: 75.0367 }
   };
 
   // Postal codes are identifiers. Numeric differences do not measure distance.

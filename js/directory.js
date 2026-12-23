@@ -8,6 +8,7 @@ window.Directory = (() => {
       index.set(s, [
         s.id, s.name, s.sarasName, s.schoolId, s.udiseCode, s.affiliationCode, s.cbseSchoolCode,
         s.boardRaw, s.principal, s.website, s.pincode, s.district, s.sarasDistrict, s.city,
+        s.state, s.stateCode,
         s.zone, s.management, s.address, s.sarasAddress, s.origNameAddr, s.levelLabel
       ].join(' ').toLowerCase());
     }

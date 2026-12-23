@@ -14,11 +14,12 @@ window.HomeView = (function () {
     const list = schools.filter((s) => {
       if (!window.Directory.matches(s, q)) return false;
 
+      if (f.state && f.state !== 'All' && s.stateCode !== f.state) return false;
       if (f.district && f.district !== 'All' && s.district !== f.district) return false;
 
       if (f.management && f.management !== 'All') {
         if (f.management === 'Other') {
-          const core = ['DOE Unaided', 'Government', 'MCD', 'MCD Unaided', 'DOE Unaided Under RTE', 'Aided', 'KVS', 'NDMC', 'CBSE SARAS (DoE ID Unmatched)'];
+          const core = ['DOE Unaided', 'Government', 'MCD', 'MCD Unaided', 'DOE Unaided Under RTE', 'Aided', 'KVS', 'NDMC', 'CBSE SARAS (DoE ID Unmatched)', 'CBSE SARAS (MP)'];
           if (core.includes(s.management)) return false;
         } else if (s.management !== f.management) {
           return false;
@@ -106,7 +107,7 @@ window.HomeView = (function () {
           <div class="flex items-start justify-between gap-2 mb-2.5">
             <div class="flex flex-wrap items-center gap-1.5">
               ${window.UI.recognitionBadge(school.recognition.status, true)}
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-navy-50 text-navy-800 border border-navy-100">${esc(school.management)}</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-navy-50 text-navy-800 border border-navy-100">${esc(school.stateCode || 'IN')} • ${esc(school.management)}</span>
               ${isCbse ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"><i data-lucide="award" class="w-3 h-3"></i>${esc(school.boardRaw)}</span>` : ''}
             </div>
             <div class="text-right shrink-0">
@@ -204,25 +205,90 @@ window.HomeView = (function () {
       <button type="button" data-action="open-school" data-id="${esc(s.id)}" class="w-full px-4 py-3 text-left hover:bg-navy-50/70 transition-colors flex items-center justify-between gap-3 border-b border-slate-100 last:border-0">
         <div class="min-w-0">
           <div class="font-semibold text-sm text-navy-900 truncate">${esc(s.name)}</div>
-          <div class="text-xs text-slate-500 truncate">ID: ${esc(s.schoolId)} • ${esc(s.district)} (Z-${esc(s.zone)}) • ${esc(s.management)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(s.stateCode || 'IN')} • ID: ${esc(s.schoolId)} • ${esc(s.district)}${s.zone ? ` (Z-${esc(s.zone)})` : ''} • ${esc(s.management)}</div>
         </div>
         <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${esc(s.board === 'CBSE' ? s.boardRaw : s.levelLabel)}</span>
       </button>
     `).join('');
   }
 
-  function openSourcesModal() {
-    const meta = window.Store.getMeta();
-    const cbse = meta.cbse;
+  function openStatesModal() {
+    const states = window.INDIA_STATES || [];
+    const sc = window.Store.getStateCounts();
     const html = `
       <div class="p-6 sm:p-7 space-y-5">
         <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <h3 class="font-display font-bold text-lg text-navy-900">Official Delhi Directory Sources & Notes</h3>
-            <p class="text-xs text-slate-500 mt-0.5">As of ${esc(meta.asOfDate || '2026-12-19')} • DoE: ${Number(meta.totalRecords || 0).toLocaleString('en-IN')} records${cbse ? ` • CBSE SARAS: ${Number(cbse.totalSarasRecords || 0).toLocaleString('en-IN')} records (${cbse.matchedToDoeCount} matched + ${cbse.unmatchedSarasCount} standalone)` : ''}</p>
+            <h3 class="font-display font-bold text-lg text-navy-900">All-India States & UTs Directory (${sc.liveCount} Live / ${states.length} Total)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Select any live state to filter immediately, or access official Education / UDISE+ portals for upcoming states.</p>
           </div>
           <button type="button" data-close-modal class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[65vh] overflow-y-auto pr-1">
+          ${states.map((st) => {
+            const cnt = sc.byCode[st.code] || 0;
+            const isLive = cnt > 0;
+            return `
+              <div class="rounded-xl border ${isLive ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/70'} p-3.5 flex flex-col gap-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-navy-900">${esc(st.name)}</div>
+                    <div class="text-[10px] font-mono text-slate-500">${esc(st.type)} • Code: ${esc(st.code)} • UDISE+: ${esc(st.udiseCode)}</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isLive ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">${isLive ? 'LIVE' : 'Soon'}</span>
+                </div>
+                ${isLive ? `
+                  <button type="button" data-select-state="${esc(st.code)}" data-close-modal class="w-full py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 text-white text-xs font-bold">
+                    Browse ${cnt.toLocaleString('en-IN')} Schools →
+                  </button>
+                ` : `<div class="text-[11px] text-slate-500">Ready — add <code>js/${esc(st.code.toLowerCase())}-data.js</code> to go live.</div>`}
+                <div class="flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] pt-1 border-t border-slate-200/70">
+                  ${(st.portals || []).map((p) => `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-navy-700 hover:underline inline-flex items-center gap-0.5">${esc(p.label)}<i data-lucide="external-link" class="w-2.5 h-2.5"></i></a>`).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    window.UI.openModal(html, 'max-w-4xl');
+  }
+
+  function openSourcesModal() {
+    const meta = window.Store.getMeta();
+    const cbse = meta.cbse;
+    const mp = meta.mp;
+    const html = `
+      <div class="p-6 sm:p-7 space-y-5">
+        <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-lg text-navy-900">Official All-India Directory Sources & Notes</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Delhi DoE (${Number(meta.totalRecords || 0).toLocaleString('en-IN')}) • Delhi CBSE SARAS (${Number(cbse?.totalSarasRecords || 0).toLocaleString('en-IN')})${mp ? ` • MP CBSE SARAS (${Number(mp.totalRecords || 0).toLocaleString('en-IN')} + ${mp.disaffiliatedCount || 0} disaffiliated)` : ''}</p>
+          </div>
+          <button type="button" data-close-modal class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+
+        ${mp ? `
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-2.5 text-xs text-sky-950">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold flex items-center gap-1.5 text-sm"><i data-lucide="map-pin" class="w-4 h-4 text-sky-700"></i> Madhya Pradesh — CBSE SARAS 7.0 (${esc(mp.asOfDate)})</div>
+              <a href="${esc(mp.directoryUrl)}" target="_blank" rel="noopener noreferrer" class="font-bold text-navy-800 hover:underline">Open SARAS Portal</a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="bg-white rounded-lg p-2 border border-sky-100"><div class="font-extrabold text-base text-navy-900">${Number(mp.totalRecords).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Active MP CBSE</div></div>
+              <div class="bg-white rounded-lg p-2 border border-sky-100"><div class="font-extrabold text-base text-emerald-700">${Number(mp.seniorSecondaryCount).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Sr. Secondary</div></div>
+              <div class="bg-white rounded-lg p-2 border border-sky-100"><div class="font-extrabold text-base text-sky-700">${Number(mp.secondaryCount).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Secondary</div></div>
+              <div class="bg-white rounded-lg p-2 border border-sky-100"><div class="font-extrabold text-base text-red-700">${mp.disaffiliatedCount + mp.closedCount}</div><div class="text-[10px] text-slate-500">Disaffiliated / Closed</div></div>
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-[11px] text-sky-900">
+              ${(mp.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}
+            </ul>
+            <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
+              ${(mp.sources || []).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-navy-800 underline">${esc(s.label)}</a>`).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         ${cbse ? `
           <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3 text-xs text-emerald-950">
@@ -297,8 +363,11 @@ window.HomeView = (function () {
     const startIdx = (page - 1) * PAGE_SIZE;
     const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
+    const f = state.filters;
+    const sc = window.Store.getStateCounts();
+    const stateScope = f.state && f.state !== 'All' ? allSchools.filter((s) => s.stateCode === f.state) : allSchools;
     const counts = new Map();
-    for (const s of allSchools) {
+    for (const s of stateScope) {
       if (s.district) counts.set(s.district, (counts.get(s.district) || 0) + 1);
     }
     const districts = Array.from(counts).sort((a, b) => a[0].localeCompare(b[0]));
@@ -308,8 +377,8 @@ window.HomeView = (function () {
     const cbseTotal = allSchools.filter((s) => s.board === 'CBSE').length;
     const sarasMatchedCount = allSchools.filter((s) => s.sarasListed && !s.isSarasOnly).length;
     const sarasOnlyCount = allSchools.filter((s) => s.isSarasOnly).length;
-
-    const f = state.filters;
+    const dlCount = sc.byCode['DL'] || 0;
+    const mpCount = sc.byCode['MP'] || 0;
 
     return `
       <div class="view-enter">
@@ -318,19 +387,23 @@ window.HomeView = (function () {
           <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-navy-800 text-white font-bold text-[10px] tracking-wider shrink-0">
-                SNAPSHOT
+                ALL-INDIA PORTAL
               </span>
               <p class="text-amber-950 font-medium truncate">
-                <strong>${allSchools.length.toLocaleString('en-IN')} records loaded</strong>: 6,338 DoE + ${cbseTotal.toLocaleString('en-IN')} CBSE SARAS (${sarasMatchedCount} matched, ${sarasOnlyCount.toLocaleString('en-IN')} standalone). “Unverified” ≠ safe or flagged.
+                <strong>${allSchools.length.toLocaleString('en-IN')} schools live</strong> across ${sc.liveCount} / ${sc.totalStatesAndUTs} States & UTs (<strong>Delhi:</strong> ${dlCount.toLocaleString('en-IN')}, <strong>MP:</strong> ${mpCount.toLocaleString('en-IN')}). “Unverified” ≠ safe or flagged.
               </p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
+              <button type="button" data-action="open-states" class="inline-flex items-center gap-1 font-bold text-navy-800 hover:text-navy-600 underline underline-offset-2 text-xs">
+                <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                <span>All 36 States & UTs</span>
+              </button>
               <a href="#records" data-nav="records" class="inline-flex items-center gap-1 font-bold text-emerald-800 hover:text-emerald-700 underline underline-offset-2 text-xs">
                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                <span>Public Records (20 Dec)</span>
+                <span>Public Records</span>
               </a>
               <button type="button" data-action="open-sources" class="inline-flex items-center gap-1 font-bold text-navy-800 hover:text-navy-600 underline underline-offset-2 text-xs">
-                <span>View Sources</span>
+                <span>Sources</span>
                 <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -343,17 +416,33 @@ window.HomeView = (function () {
             <div class="max-w-3xl mx-auto text-center">
               <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-emerald-200 mb-4">
                 <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i>
-                <span>NCT of Delhi • DoE Edudel + CBSE SARAS (19 Dec 2026)</span>
+                <span>All-India School Verification • ${sc.liveCount} States Live • Extensible to All 36 States & UTs</span>
               </div>
               <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight text-white">
                 ${window.t('hero.title')}
               </h1>
               <p class="mt-3.5 text-sm sm:text-base text-slate-200/90 leading-relaxed max-w-2xl mx-auto">
-                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official Delhi records by School Name, DoE ID, CBSE Affiliation No., School Code, Principal, UDISE+, District, or Pincode.
+                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official school records across <strong>Delhi (${dlCount.toLocaleString('en-IN')})</strong> & <strong>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</strong> by Name, State, District, Affiliation No., DoE ID, UDISE+, Principal, or Pincode.
               </p>
 
+              <!-- State Quick Switcher Pills -->
+              <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <button type="button" data-select-state="All" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${!f.state || f.state === 'All' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
+                  All India (${allSchools.length.toLocaleString('en-IN')})
+                </button>
+                <button type="button" data-select-state="DL" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'DL' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
+                  NCT of Delhi (${dlCount.toLocaleString('en-IN')})
+                </button>
+                <button type="button" data-select-state="MP" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'MP' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
+                  Madhya Pradesh (${mpCount.toLocaleString('en-IN')})
+                </button>
+                <button type="button" data-action="open-states" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-dashed border-white/35 bg-white/5 hover:bg-white/15 text-emerald-200">
+                  + Other States (34 Planned)
+                </button>
+              </div>
+
               <!-- Smart Search Box -->
-              <div class="mt-7 relative max-w-2xl mx-auto text-left">
+              <div class="mt-6 relative max-w-2xl mx-auto text-left">
                 <form id="hero-search-form" class="bg-white rounded-2xl p-2 shadow-panel flex flex-col sm:flex-row gap-2">
                   <div class="flex items-center gap-2.5 flex-1 px-3 py-2">
                     <i data-lucide="search" class="w-5 h-5 text-slate-400 shrink-0"></i>
@@ -361,7 +450,7 @@ window.HomeView = (function () {
                       id="hero-search-input"
                       type="text"
                       value="${esc(state.searchQuery)}"
-                      placeholder="Name, DoE ID (1001153), CBSE Aff. (2730078), School Code, Principal..."
+                      placeholder="Name, State, City (Indore, Bhopal, Dwarka), Aff. No. (1000001 / 2730078)..."
                       autocomplete="off"
                       class="w-full bg-transparent text-slate-900 placeholder:text-slate-400 text-sm sm:text-base focus:outline-none"
                     />
@@ -379,11 +468,11 @@ window.HomeView = (function () {
                 <!-- Suggested Queries -->
                 <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
                   <span class="font-medium text-slate-400">${window.t('hero.tryLabel')}</span>
-                  <button type="button" data-quick-search="2730078" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Aff: 2730078</button>
-                  <button type="button" data-quick-search="2700001" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">KV: 2700001</button>
-                  <button type="button" data-quick-search="Dwarka" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Dwarka</button>
-                  <button type="button" data-quick-search="Rohini" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Rohini</button>
-                  <button type="button" data-quick-search="110092" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">110092</button>
+                  <button type="button" data-quick-search="Indore" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Indore (MP)</button>
+                  <button type="button" data-quick-search="Bhopal" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Bhopal (MP)</button>
+                  <button type="button" data-quick-search="1000001" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">MP Aff: 1000001</button>
+                  <button type="button" data-quick-search="Dwarka" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">Dwarka (DL)</button>
+                  <button type="button" data-quick-search="2730078" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors">DL Aff: 2730078</button>
                 </div>
               </div>
             </div>
@@ -392,19 +481,19 @@ window.HomeView = (function () {
             <div class="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto">
               <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-4 text-center">
                 <div class="font-display font-extrabold text-2xl sm:text-3xl text-white">${allSchools.length.toLocaleString('en-IN')}</div>
-                <div class="text-xs font-medium text-slate-200 mt-0.5">Total Portal Records</div>
+                <div class="text-xs font-medium text-slate-200 mt-0.5">Total India Records</div>
               </div>
               <div class="bg-emerald-500/15 backdrop-blur-sm border border-emerald-400/25 rounded-xl p-4 text-center">
-                <div class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-300">${cbseTotal.toLocaleString('en-IN')}</div>
-                <div class="text-xs font-medium text-emerald-100 mt-0.5">CBSE SARAS (${sarasMatchedCount} Matched)</div>
+                <div class="font-display font-extrabold text-2xl sm:text-3xl text-emerald-300">${sc.liveCount} / ${sc.totalStatesAndUTs}</div>
+                <div class="text-xs font-medium text-emerald-100 mt-0.5">States / UTs Live (DL + MP)</div>
               </div>
               <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-4 text-center">
-                <div class="font-display font-extrabold text-2xl sm:text-3xl text-sky-300">${doeUnaided.toLocaleString('en-IN')}</div>
-                <div class="text-xs font-medium text-sky-100 mt-0.5">DoE Unaided Private</div>
+                <div class="font-display font-extrabold text-2xl sm:text-3xl text-sky-300">${cbseTotal.toLocaleString('en-IN')}</div>
+                <div class="text-xs font-medium text-sky-100 mt-0.5">CBSE SARAS (DL + MP)</div>
               </div>
               <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-4 text-center">
                 <div class="font-display font-extrabold text-2xl sm:text-3xl text-white">${(govtCount + mcdTotal).toLocaleString('en-IN')}</div>
-                <div class="text-xs font-medium text-slate-200 mt-0.5">Govt (${govtCount}) + MCD (${mcdTotal})</div>
+                <div class="text-xs font-medium text-slate-200 mt-0.5">Delhi Govt + MCD Listed</div>
               </div>
             </div>
           </div>
@@ -418,9 +507,17 @@ window.HomeView = (function () {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
               <div class="flex items-center gap-2">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4 text-navy-800"></i>
-                <h2 class="font-display font-bold text-base text-navy-900">Filter Delhi Registry</h2>
+                <h2 class="font-display font-bold text-base text-navy-900">Filter All-India Registry</h2>
               </div>
               <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2 text-xs">
+                  <label for="state-select" class="text-slate-500 font-medium">State:</label>
+                  <select id="state-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-navy-900 focus:border-navy-600 focus:outline-none">
+                    <option value="All" ${!f.state || f.state === 'All' ? 'selected' : ''}>All Live States (${allSchools.length.toLocaleString('en-IN')})</option>
+                    <option value="DL" ${f.state === 'DL' ? 'selected' : ''}>NCT of Delhi (${dlCount.toLocaleString('en-IN')})</option>
+                    <option value="MP" ${f.state === 'MP' ? 'selected' : ''}>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</option>
+                  </select>
+                </div>
                 <div class="flex items-center gap-2 text-xs">
                   <label for="district-select" class="text-slate-500 font-medium">District:</label>
                   <select id="district-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-navy-600 focus:outline-none">
@@ -456,7 +553,8 @@ window.HomeView = (function () {
                 ${renderChip('management', 'Aided', 'Aided (214)', f.management)}
                 ${renderChip('management', 'KVS', 'KVS (46)', f.management)}
                 ${renderChip('management', 'NDMC', 'NDMC (43)', f.management)}
-                ${renderChip('management', 'CBSE SARAS (DoE ID Unmatched)', `SARAS Only (${sarasOnlyCount.toLocaleString('en-IN')})`, f.management)}
+                ${renderChip('management', 'CBSE SARAS (MP)', `MP CBSE (${mpCount.toLocaleString('en-IN')})`, f.management)}
+                ${renderChip('management', 'CBSE SARAS (DoE ID Unmatched)', `DL SARAS Only`, f.management)}
                 ${renderChip('management', 'Other', 'Other Lists', f.management)}
               </div>
             </div>
@@ -566,5 +664,5 @@ window.HomeView = (function () {
     `;
   }
 
-  return { render, renderAutocomplete, getFilteredSchools, openSourcesModal };
+  return { render, renderAutocomplete, getFilteredSchools, openSourcesModal, openStatesModal };
 })();
