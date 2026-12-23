@@ -16,9 +16,25 @@ with gzip.open(source, 'rt', encoding='utf-8-sig', newline='') as f:
             continue
         keys = ['udise_code','school_name','district','block','village_or_ward','classFrm','classTo','category','management','schMgmtId','schBroadMgmtId','sessionYear','pincode']
         fields = [' '.join(row[k].split()) for k in keys]
-        counts[tuple(fields[8:11])] += 1
+        counts[tuple(fields[8:11])+(row['schMgmtDescSt'],row['schmgmtParentId'])] += 1
         if fields[9] in ('4','5') or fields[10] in ('2','3') or 'private' in fields[8].lower():
             rows.append(fields)
-print(counts, len(rows))
+Path('categories.json').write_text(json.dumps(counts.most_common()),encoding='utf-8')
 assert len(rows) > 15000
 Path('mp-schools.json').write_text(json.dumps(sorted(rows), ensure_ascii=False, separators=(',',':')),encoding='utf-8')
+
+# Compare the current public AISHE directory with the archival extract.
+import urllib.request
+for year in [2025,2024]:
+    url = f'https://pdf.aishe.nic.in/aisheinstitutemanagement/institutionDirectory%20/getCollegeList?districtcode=&stateCode=23&typeid=ALL&surveyYear={year}&universityId=&universityType='
+    try:
+        with urllib.request.urlopen(url,timeout=28) as r:
+            data=json.load(r)['institutionDirectoryDto']
+        cols=['aisheCode','name','address1','stateName','districtName','manegement','yearOfEstablishment','institutionType','universityName','location']
+        items = [[str(x.get(c) or '') for c in cols] for x in data if x.get('stateName')=='Madhya Pradesh']
+        print('AISHE',year,len(items))
+        if items:
+            Path('aishe-'+str(year)+'.json').write_text(json.dumps(items), encoding='utf-8')
+            break
+    except Exception as exc:
+        print('Public directory check:',str(exc)[:160])

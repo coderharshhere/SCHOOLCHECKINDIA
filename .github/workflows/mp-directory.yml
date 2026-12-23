@@ -20,6 +20,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mp-school-directory
-          path: mp-schools.json
+          path: |
+            categories.json
+            aishe-*.json
           retention-days: 2
           if-no-files-found: error
