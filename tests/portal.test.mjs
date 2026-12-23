@@ -57,6 +57,12 @@ test('static portal boots, searches and renders every profile and record tab in 
   assert.match(w.ProfileView.render('udise-23390221728', { ...state, profileTab: 'recognition' }), /4 SISTERS PUBLIC SCHOOL/);
   assert.match(w.ProfileView.render('udise-23390221728', { ...state, profileTab: 'recognition' }), /23390221728/);
   assert.match(w.ProfileView.render('udise-23390221728', { ...state, profileTab: 'recognition' }), /UDISE\+/);
+  assert.equal(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { state: 'All' } }).length, 38684);
+  assert.equal(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { state: 'DL' } }).length, 7846);
+  assert.equal(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { state: 'MP' } }).length, 30838);
+  assert.equal(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { source: 'MP_UDISE' } }).length, 29072);
+  assert.equal(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { source: 'MP_CBSE' } }).length, 1766);
+  assert.ok(w.AdminView.getAdminFilteredSchools({ adminSearch: '', adminFilters: { source: 'DOE_ONLY' } }).every(s => s.stateCode === 'DL'));
   assert.equal(w.MP_REGISTER.length, 35);
   assert.equal(state.compareIds.join(','), id);
   assert.match(w.CompareView.render(state), /4.0\/5/);

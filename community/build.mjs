@@ -10,28 +10,22 @@ const html=read(root+'index.html').replace(/<link rel="preconnect"[\s\S]+?(?=<li
 assets['/directory']=html;
 for(const [,path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))(?:\?[^"]*)?"/g)) assets['/'+path]=read(root+path);
 const window={};
-for(const file of ['states-config','delhi-data','cbse-data','delhi-records','mp-data','directory','store']){
+for(const file of ['states-config','delhi-data','cbse-data','delhi-records','mp-data','mp-udise-data','directory','store']){
   vm.runInNewContext(assets['/js/'+file+'.js'],{window},{filename:file});
 }
 await window.Store.init();
 const schools=window.Store.getSchools();
-const names=Object.fromEntries(schools.map(s=>[s.id,s.name]));
+const names=Object.fromEntries(schools.map(s=>[s.id,s.isMpUdise?s.name+' · '+s.block+', '+s.district:s.name]));
 if(schools.length!==Object.keys(names).length||schools.length===0)throw Error('Directory index is inconsistent');
-// MP private schools keep UDISE identifiers separate from CBSE affiliation numbers.
-for(let n=0;n<6;n++){
-  for(const [code,name,district,block] of JSON.parse(read(root+'data/mp/schools-'+n+'.json'))){
-    const key='udise-'+code;
-    if(names[key])throw Error('Duplicate school code '+code);
-    names[key]=name+' · '+block+', '+district;
-  }
-}
 // Keep the snapshot API separate from live community posts and ratings.
 const snapshot={date:window.Store.getMeta().asOfDate,recordsDate:window.Store.getMeta().records.asOfDate,profiles:{},records:{}};
 for(const s of schools) {
-  const {id,schoolId,name,board,affiliationCode,district,address,pincode,udiseCode,levelLabel,management,cbseSchoolCode,sarasUrl,recognition}=s;
-  snapshot.profiles[id]={id,schoolId,name,board,affiliationCode,district,address,pincode,udiseCode,levelLabel,management,cbseSchoolCode,sarasUrl,recognition,feesStatus:s.fees.status};
+  if(!s.isMpUdise) {
+    const {id,schoolId,name,stateCode,board,affiliationCode,district,block,address,pincode,udiseCode,levelLabel,management,cbseSchoolCode,sarasUrl,recognition}=s;
+    snapshot.profiles[id]={id,schoolId,name,stateCode,board,affiliationCode,district,block,address,pincode,udiseCode,levelLabel,management,cbseSchoolCode,sarasUrl,recognition,feesStatus:s.fees.status};
+  }
   const records=window.Store.getPublicRecordsForSchool(s);
-  if(records.feeOrders.length||records.cbseHistory.length||records.registerEntry) snapshot.records[id]=records;
+  if(records.feeOrders.length||records.cbseHistory.length||records.registerEntry) snapshot.records[s.id]=records;
 }
 fs.mkdirSync('worker',{recursive:true});
 // Inline the newsroom module for the single-file Worker target.

@@ -114,10 +114,11 @@ async function route(request, env, assets, names, getSnapshot) {
     }
     if(path==='/api/schools') {
       const q=(query.get('q')||'').trim().toLowerCase();
+      const state=(query.get('state')||'').trim().toUpperCase();
       const limit=Number(query.get('limit')??24),offset=Number(query.get('offset')??0);
       demand(q.length<=160 && Number.isInteger(limit) && limit>=1 && limit<=100 && Number.isSafeInteger(offset) && offset>=0,'Invalid search or pagination.',400);
       const {date,profiles}=getSnapshot();
-      const matches=Object.values(profiles).filter(s=>!q||[s.id,s.schoolId,s.name,s.affiliationCode,s.district,s.address,s.pincode,s.udiseCode,s.cbseSchoolCode,s.levelLabel,s.board].join(' ').toLowerCase().includes(q));
+      const matches=Object.values(profiles).filter(s=>(!state||state==='ALL'||s.stateCode===state)&&(!q||[s.id,s.schoolId,s.name,s.stateCode,s.affiliationCode,s.district,s.block,s.address,s.pincode,s.udiseCode,s.cbseSchoolCode,s.levelLabel,s.board].join(' ').toLowerCase().includes(q)));
       return json({snapshot:date,total:matches.length,offset,limit,schools:matches.slice(offset,offset+limit)},200,true);
     }
     const detail=path.match(/^\/api\/schools\/([\w-]+)(\/records)?$/);
@@ -375,7 +376,7 @@ async function route(request, env, assets, names, getSnapshot) {
   }
   if(action==='edit') {
     const operation=field(form,'operation',1,15);
-    demand(/^(?:dl|cbse|custom|mp)-[0-9]+$/.test(school),'Invalid school ID.',400);
+    demand(/^(?:dl|cbse|custom|mp|udise)-[0-9]+$/.test(school),'Invalid school ID.',400);
     if (operation==='revert') return write(stmt('DELETE FROM changes WHERE school=?',school),action,school,operation);
     if (operation==='trash'||operation==='restore') {
       return write(stmt('INSERT INTO changes(school,trashed) VALUES(?,?) ON CONFLICT(school) DO UPDATE SET trashed=excluded.trashed',school,operation==='trash'?1:0),action,school,operation);
@@ -390,7 +391,37 @@ async function route(request, env, assets, names, getSnapshot) {
 }
 export function makeService(assets,names,source) {
   let snapshot;
-  const getSnapshot=()=>snapshot??=JSON.parse(source);
+  const getSnapshot=()=>{
+    if(snapshot) return snapshot;
+    const parsed=JSON.parse(source);
+    const mpAsset=assets['/js/mp-udise-data.js'];
+    const marker='window.MP_UDISE_ROWS = ';
+    if(typeof mpAsset==='string') {
+      const start=mpAsset.indexOf(marker);
+      if(start>=0) {
+        const end=mpAsset.indexOf(';\n',start);
+        const raw=mpAsset.slice(start+marker.length,end>=0?end:undefined).replace(/;\s*$/,'');
+        const mgtMap={5:'MP Private Unaided',97:'MP Private Unaided Madrasa',4:'MP Govt Aided (State Label)*'};
+        for(const r of JSON.parse(raw)) {
+          const code=String(r[0]||''),id='udise-'+code,rawDist=String(r[2]||''),block=String(r[3]||''),ward=String(r[4]||'');
+          const firstClass=Number(r[5])||1,lastClass=Number(r[6])||12,mgtId=Number(r[7])||5,pincode=String(r[8]||'');
+          const dist=rawDist==='HOSHANGABAD'?'Narmadapuram / Hoshangabad':rawDist.toLowerCase().replace(/\b\w/g,ch=>ch.toUpperCase());
+          const band=lastClass<=5?'Primary':lastClass<=8?'Upper Primary':lastClass<=10?'High School':'Higher Secondary';
+          parsed.profiles[id]={
+            id,schoolId:code,name:r[1]||'Unnamed MP School',stateCode:'MP',board:'Unverified',affiliationCode:'Unverified',
+            district:dist,block,address:[ward,block,dist,'Madhya Pradesh'].filter(Boolean).join(', ')+(pincode?' - '+pincode:''),
+            pincode,udiseCode:code,levelLabel:`${band} (${firstClass}–${lastClass})`,management:mgtMap[mgtId]||'MP Private Unaided',
+            cbseSchoolCode:'',sarasUrl:'',feesStatus:'Unverified',
+            recognition:{status:'Listed (Expiry Unverified)',registrationNumber:'UDISE+: '+code,validUntil:'',
+              educationAct:'MP RTE / State Education Portal (Verify Recognition Separately)',
+              authority:mgtId===4?'UDISE+ MP (State Label: Govt Aided; General Label: Other State Govt. Managed)':'UDISE+ Know Your School — Madhya Pradesh (State Code 23)',
+              acceptingAdmissionsWithIssue:false}
+          };
+        }
+      }
+    }
+    return snapshot=parsed;
+  };
   return {async fetch(request,env) {
     try { return await route(request,env,assets,names,getSnapshot); }
     catch(error) {

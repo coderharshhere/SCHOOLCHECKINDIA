@@ -877,7 +877,7 @@ window.Store = (function () {
 
   function exportSchoolsCSV(list) {
     const cols = [
-      'id', 'schoolId', 'udiseCode', 'name', 'management', 'district', 'zone', 'pincode',
+      'id', 'stateCode', 'schoolId', 'udiseCode', 'name', 'management', 'district', 'zone', 'block', 'pincode',
       'address', 'phone', 'levelLabel', 'gender', 'shift', 'board', 'affiliationCode',
       'cbseSchoolCode', 'principal', 'website', 'sarasUrl', 'recognitionStatus', 'validUntil',
       'legalStatus', 'legalCasesCount', 'pocsoStatus', 'pocsoCount', 'feeStatus',
@@ -889,8 +889,14 @@ window.Store = (function () {
     };
     const lines = [cols.join(',')];
     for (const s of list) {
+      const sourceType = s.isMpUdise ? 'MP UDISE+'
+        : s.stateCode === 'MP' ? 'MP CBSE SARAS'
+        : s.isSarasOnly ? 'Delhi SARAS Only'
+        : s.sarasListed ? 'DoE + SARAS'
+        : isCustomSchool(s.id) ? 'Custom'
+        : 'DoE';
       lines.push([
-        s.id, s.schoolId, s.udiseCode, s.name, s.management, s.district, s.zone, s.pincode,
+        s.id, s.stateCode || '', s.schoolId, s.udiseCode, s.name, s.management, s.district, s.zone, s.block || '', s.pincode,
         s.address, s.phone, s.levelLabel, s.gender, s.shift, s.board, s.affiliationCode,
         s.cbseSchoolCode || '', s.principal || '', s.website || '', s.sarasUrl || '',
         s.recognition?.status || '', s.recognition?.validUntil || '',
@@ -898,7 +904,7 @@ window.Store = (function () {
         s.safety?.pocsoStatus || '', (s.safety?.pocsoRecords || []).length,
         s.fees?.status || '', s.fees?.tuitionAnnual || 0, s.fees?.developmentAnnual || 0,
         s.fees?.transportAnnual || 0, s.lastVerified || '',
-        s.isSarasOnly ? 'SARAS Only' : s.sarasListed ? 'DoE + SARAS' : isCustomSchool(s.id) ? 'Custom' : 'DoE'
+        sourceType
       ].map(csvCell).join(','));
     }
     return '\uFEFF' + lines.join('\r\n');

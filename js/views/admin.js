@@ -1,10 +1,10 @@
 /**
  * SchoolCheck India — Super Admin Command Center
- * Full control over all 7,846 Delhi schools (6,338 DoE + 2,256 CBSE SARAS):
+ * Full control over ALL All-India schools (Delhi DoE + Delhi CBSE SARAS + MP CBSE SARAS + MP UDISE+):
  *   - Browse & paginate ALL records with multi-filters & search
  *   - Multi-select bulk status updates, bulk CSV export & bulk delete (with Trash/Restore)
  *   - Tabbed Full-Field School Editor (Identity, CBSE SARAS, Recognition, Safety Checklist + Notes, Fees)
- *   - Legal & POCSO Log with searchable school picker across all 7,846 schools + Delete
+ *   - Legal & POCSO Log with searchable school picker across all schools + Delete
  *   - Parent Tip-Off Queue with filters, approve/publish, hold, reject & delete
  *   - Audit Trail (Modified Overrides, Custom Schools, Trash Bin with Restore)
  *   - Data Tools (Full/Filtered CSV Export, JSON Backup/Restore, Bulk CSV Updater)
@@ -18,10 +18,6 @@ window.AdminView = (function () {
     const aq = (state?.adminSearch || '').trim().toLowerCase();
     const af = state?.adminFilters || {};
     return allSchools.filter((s) => {
-      if (aq) {
-        const hay = `${s.name} ${s.sarasName || ''} ${s.state || ''} ${s.stateCode || ''} ${s.schoolId} ${s.udiseCode} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.principal || ''} ${s.phone || ''} ${s.district} ${s.sarasDistrict || ''} ${s.management} ${s.pincode} ${s.address}`.toLowerCase();
-        if (!hay.includes(aq)) return false;
-      }
       if (af.state && af.state !== 'All' && s.stateCode !== af.state) return false;
       if (af.district && af.district !== 'All' && s.district !== af.district) return false;
       if (af.management && af.management !== 'All' && s.management !== af.management) return false;
@@ -29,7 +25,9 @@ window.AdminView = (function () {
         if (af.source === 'CBSE' && s.board !== 'CBSE') return false;
         if (af.source === 'MATCHED' && !(s.sarasListed && !s.isSarasOnly)) return false;
         if (af.source === 'SARAS_ONLY' && !s.isSarasOnly) return false;
-        if (af.source === 'DOE_ONLY' && (s.isSarasOnly || s.sarasListed)) return false;
+        if (af.source === 'MP_UDISE' && !s.isMpUdise) return false;
+        if (af.source === 'MP_CBSE' && !(s.stateCode === 'MP' && s.board === 'CBSE')) return false;
+        if (af.source === 'DOE_ONLY' && (s.isSarasOnly || s.sarasListed || s.isMpUdise || s.stateCode === 'MP')) return false;
       }
       if (af.recStatus && af.recStatus !== 'All') {
         if ((s.recognition?.status || 'Listed (Expiry Unverified)') !== af.recStatus) return false;
@@ -41,12 +39,19 @@ window.AdminView = (function () {
         if (af.editState === 'MODIFIED' && !window.Store.isOverridden(s.id)) return false;
         if (af.editState === 'CUSTOM' && !window.Store.isCustomSchool(s.id)) return false;
       }
+      if (aq) {
+        const hay = `${s.name} ${s.sarasName || ''} ${s.state || ''} ${s.stateCode || ''} ${s.schoolId} ${s.udiseCode} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.principal || ''} ${s.phone || ''} ${s.district} ${s.block || ''} ${s.ward || ''} ${s.area || ''} ${s.sarasDistrict || ''} ${s.management} ${s.pincode} ${s.address}`.toLowerCase();
+        if (!hay.includes(aq)) return false;
+      }
       return true;
     });
   }
 
   function renderSchoolsTab(user, state) {
     const allSchools = window.Store.getSchools();
+    const sc = window.Store.getStateCounts();
+    const dlCount = sc.byCode.DL || 0;
+    const mpCount = sc.byCode.MP || 0;
     const filtered = getAdminFilteredSchools(state);
     const pageSize = Number(state.adminPageSize) || 25;
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -58,12 +63,13 @@ window.AdminView = (function () {
     const isAdmin = user.role === 'admin';
     const af = state.adminFilters || {};
 
-    // Dynamic dropdown options
+    // Dynamic dropdown options scoped to the selected state
+    const optionScope = af.state && af.state !== 'All' ? allSchools.filter((s) => s.stateCode === af.state) : allSchools;
     const distSet = new Set();
     const mgmtSet = new Set();
-    for (let i = 0; i < allSchools.length; i++) {
-      if (allSchools[i].district) distSet.add(allSchools[i].district);
-      if (allSchools[i].management) mgmtSet.add(allSchools[i].management);
+    for (let i = 0; i < optionScope.length; i++) {
+      if (optionScope[i].district) distSet.add(optionScope[i].district);
+      if (optionScope[i].management) mgmtSet.add(optionScope[i].management);
     }
     const districts = Array.from(distSet).sort();
     const managements = Array.from(mgmtSet).sort();
@@ -90,12 +96,12 @@ window.AdminView = (function () {
 
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 text-xs">
             <select data-admin-filter="state" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-bold text-navy-900 focus:border-navy-600 focus:outline-none">
-              <option value="All" ${!af.state || af.state === 'All' ? 'selected' : ''}>All States</option>
-              <option value="DL" ${af.state === 'DL' ? 'selected' : ''}>NCT of Delhi (DL)</option>
-              <option value="MP" ${af.state === 'MP' ? 'selected' : ''}>Madhya Pradesh (MP)</option>
+              <option value="All" ${!af.state || af.state === 'All' ? 'selected' : ''}>All States (${allSchools.length.toLocaleString('en-IN')})</option>
+              <option value="DL" ${af.state === 'DL' ? 'selected' : ''}>Delhi — DL (${dlCount.toLocaleString('en-IN')})</option>
+              <option value="MP" ${af.state === 'MP' ? 'selected' : ''}>Madhya Pradesh — MP (${mpCount.toLocaleString('en-IN')})</option>
             </select>
             <select data-admin-filter="district" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-700 focus:border-navy-600 focus:outline-none">
-              <option value="All" ${!af.district || af.district === 'All' ? 'selected' : ''}>All Districts</option>
+              <option value="All" ${!af.district || af.district === 'All' ? 'selected' : ''}>All Districts (${districts.length})</option>
               ${districts.map((d) => `<option value="${esc(d)}" ${af.district === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
             </select>
             <select data-admin-filter="management" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-700 focus:border-navy-600 focus:outline-none">
@@ -104,10 +110,12 @@ window.AdminView = (function () {
             </select>
             <select data-admin-filter="source" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-700 focus:border-navy-600 focus:outline-none">
               <option value="All" ${!af.source || af.source === 'All' ? 'selected' : ''}>All Sources</option>
-              <option value="CBSE" ${af.source === 'CBSE' ? 'selected' : ''}>All CBSE</option>
-              <option value="MATCHED" ${af.source === 'MATCHED' ? 'selected' : ''}>DoE + SARAS Matched</option>
-              <option value="SARAS_ONLY" ${af.source === 'SARAS_ONLY' ? 'selected' : ''}>SARAS Only</option>
-              <option value="DOE_ONLY" ${af.source === 'DOE_ONLY' ? 'selected' : ''}>DoE Only (No SARAS)</option>
+              <option value="MP_UDISE" ${af.source === 'MP_UDISE' ? 'selected' : ''}>MP UDISE+ Directory</option>
+              <option value="MP_CBSE" ${af.source === 'MP_CBSE' ? 'selected' : ''}>MP CBSE SARAS</option>
+              <option value="CBSE" ${af.source === 'CBSE' ? 'selected' : ''}>All CBSE (DL + MP)</option>
+              <option value="MATCHED" ${af.source === 'MATCHED' ? 'selected' : ''}>DL DoE + SARAS Matched</option>
+              <option value="SARAS_ONLY" ${af.source === 'SARAS_ONLY' ? 'selected' : ''}>SARAS Only (DL + MP)</option>
+              <option value="DOE_ONLY" ${af.source === 'DOE_ONLY' ? 'selected' : ''}>DL DoE Only (No SARAS)</option>
             </select>
             <select data-admin-filter="recStatus" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-semibold text-slate-700 focus:border-navy-600 focus:outline-none">
               <option value="All" ${!af.recStatus || af.recStatus === 'All' ? 'selected' : ''}>Any Recognition</option>
@@ -206,12 +214,13 @@ window.AdminView = (function () {
                           ${isMod ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold uppercase">Edited</span>` : ''}
                           ${isCustom ? `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[9px] font-bold uppercase">Custom</span>` : ''}
                         </div>
-                        <div class="text-[11px] text-slate-500 mt-0.5 truncate">${esc(s.district)}${s.zone ? ` • Z-${esc(s.zone)}` : ''} • ${esc(s.management)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5 truncate">${esc(s.stateCode || 'IN')} • ${esc(s.district)}${s.block ? ` • ${esc(s.block)}` : s.zone ? ` • Z-${esc(s.zone)}` : ''} • ${esc(s.management)}</div>
                         ${s.principal ? `<div class="text-[10px] text-slate-400 truncate">Head: ${esc(s.principal)}</div>` : ''}
                       </td>
                       <td class="px-3 py-3 font-mono text-[11px]">
-                        <div class="text-slate-800 font-semibold">${esc(s.schoolId)}</div>
-                        ${s.sarasListed ? `<div class="text-emerald-700 font-bold">Aff: ${esc(s.affiliationCode)} ${s.cbseSchoolCode ? `(${esc(s.cbseSchoolCode)})` : ''}</div>` : `<div class="text-slate-500">${esc(s.udiseCode)}</div>`}
+                        ${s.isMpUdise
+                          ? `<div class="text-slate-800 font-semibold">UDISE: ${esc(s.udiseCode)}</div><div class="text-slate-500">Classes ${s.firstClass}–${s.lastClass}</div>`
+                          : `<div class="text-slate-800 font-semibold">${esc(s.schoolId)}</div>${s.sarasListed ? `<div class="text-emerald-700 font-bold">Aff: ${esc(s.affiliationCode)} ${s.cbseSchoolCode ? `(${esc(s.cbseSchoolCode)})` : ''}</div>` : `<div class="text-slate-500">${esc(s.udiseCode)}</div>`}`}
                       </td>
                       <td class="px-3 py-3">
                         ${window.UI.recognitionBadge(s.recognition.status, true)}
@@ -284,7 +293,7 @@ window.AdminView = (function () {
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
           <div>
             <h3 class="font-display font-bold text-base text-navy-900">Verified Legal, Court & POCSO Disclosures</h3>
-            <p class="text-xs text-slate-500">Search & log official records for <strong>any of the ${schools.length.toLocaleString('en-IN')} Delhi schools</strong>. Updates appear live on the public Report Card.</p>
+            <p class="text-xs text-slate-500">Search & log official records for <strong>any of the ${schools.length.toLocaleString('en-IN')} schools (Delhi + MP)</strong>. Updates appear live on the public Report Card.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="admin-add-legal-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">
@@ -470,8 +479,10 @@ window.AdminView = (function () {
       udiseCode: '',
       city: 'Delhi',
       state: 'NCT of Delhi',
+      stateCode: 'DL',
       district: 'East',
       zone: '',
+      block: '',
       mcdZone: '',
       management: 'DOE Unaided',
       area: '',
@@ -546,7 +557,7 @@ window.AdminView = (function () {
         <div class="flex items-start justify-between border-b border-slate-200 pb-3">
           <div>
             <h3 class="font-display font-bold text-lg text-navy-900">${isNew ? 'Add New School Record' : 'Super Admin — Full School Editor'}</h3>
-            <p class="text-[11px] text-slate-500 mt-0.5">${isNew ? 'Create a custom school entry' : `Editing ID: ${esc(s.schoolId || s.id)} • ${s.isSarasOnly ? 'SARAS Only' : s.sarasListed ? 'DoE + SARAS Matched' : 'DoE Directory'}`}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${isNew ? 'Create a custom school entry' : `Editing ID: ${esc(s.schoolId || s.id)} • ${s.isMpUdise ? 'MP UDISE+ (2026–27)' : s.stateCode === 'MP' ? 'MP CBSE SARAS' : s.isSarasOnly ? 'Delhi SARAS Only' : s.sarasListed ? 'DoE + SARAS Matched' : 'DoE Directory'}`}</p>
           </div>
           <button type="button" data-close-modal class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
@@ -577,6 +588,18 @@ window.AdminView = (function () {
           <div>
             <label class="block font-bold text-slate-700 mb-1">UDISE+ Code</label>
             <input name="udiseCode" value="${esc(s.udiseCode || '')}" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">State / UT</label>
+            <select name="stateCode" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value="DL" ${(s.stateCode || 'DL') === 'DL' ? 'selected' : ''}>NCT of Delhi (DL)</option>
+              <option value="MP" ${s.stateCode === 'MP' ? 'selected' : ''}>Madhya Pradesh (MP)</option>
+              ${(window.INDIA_STATES || []).filter((st) => st.code !== 'DL' && st.code !== 'MP').map((st) => `<option value="${esc(st.code)}" ${s.stateCode === st.code ? 'selected' : ''}>${esc(st.name)} (${esc(st.code)})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Block / Tehsil (MP / UDISE+)</label>
+            <input name="block" value="${esc(s.block || '')}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Management List</label>
@@ -803,12 +826,13 @@ window.AdminView = (function () {
   }
 
   function renderSchoolPickerField(preselectedId = '') {
+    const total = window.Store.getSchools().length;
     const pre = preselectedId ? window.Store.getSchoolById(preselectedId) : null;
     return `
       <div class="relative">
-        <label class="block font-bold text-slate-700 mb-1">School (Search all 7,846 Delhi schools) *</label>
+        <label class="block font-bold text-slate-700 mb-1">School (Search all ${total.toLocaleString('en-IN')} schools — DL & MP) *</label>
         <input type="hidden" name="schoolId" id="modal-school-id-hidden" value="${esc(pre?.id || '')}" required />
-        <input type="text" id="modal-school-picker-input" value="${pre ? esc(`${pre.name} (${pre.schoolId})`) : ''}" placeholder="Type School Name, DoE ID, or CBSE Affiliation No..." autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
+        <input type="text" id="modal-school-picker-input" value="${pre ? esc(`${pre.name} (${pre.isMpUdise ? pre.udiseCode : pre.schoolId})`) : ''}" placeholder="Type School Name, UDISE+, DoE ID, Block, or CBSE Affiliation No..." autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-700 focus:outline-none" />
         <div id="modal-school-picker-results" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-panel max-h-48 overflow-y-auto z-50"></div>
       </div>
     `;
@@ -925,6 +949,7 @@ window.AdminView = (function () {
     if (!user) return '<section class="max-w-xl mx-auto my-12 p-8 bg-white shadow-card rounded-2xl"><h1 class="text-2xl font-bold">Super Admin</h1><p class="my-4">Sign in with the authorised owner account to manage schools and resolve objections.</p><a class="inline-flex bg-navy-800 text-white rounded-xl px-4 py-3" href="' + window.Community.origin + '/?view=admin">Open Super Admin panel →</a></section>';
 
     const schools = window.Store.getSchools();
+    const sc = window.Store.getStateCounts();
     const stats = window.Store.getAdminStats();
     const activeCases = schools.reduce((sum, s) => sum + (s.legalCases || []).filter((c) => c.status === 'Ongoing').length, 0);
     const cbseCount = schools.filter((s) => s.board === 'CBSE').length;
@@ -941,7 +966,7 @@ window.AdminView = (function () {
               <span class="text-xs text-slate-300">${esc(user.name)} (${esc(user.email)})</span>
             </div>
             <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Super Admin Command Center</h1>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1">View, search, edit, bulk-update, audit, import & export all ${schools.length.toLocaleString('en-IN')} Delhi school records.</p>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">View, search, edit, bulk-update, audit, import & export all ${schools.length.toLocaleString('en-IN')} school records (Delhi: ${(sc.byCode.DL || 0).toLocaleString('en-IN')} • MP: ${(sc.byCode.MP || 0).toLocaleString('en-IN')}).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="admin-export-btn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5">
@@ -960,6 +985,10 @@ window.AdminView = (function () {
             <div class="font-display font-extrabold text-xl text-navy-900 mt-0.5">${schools.length.toLocaleString('en-IN')}</div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card">
+            <div class="text-[11px] font-medium text-slate-500">Delhi / MP Live</div>
+            <div class="font-display font-extrabold text-sm text-sky-700 mt-1">${(sc.byCode.DL || 0).toLocaleString('en-IN')} / ${(sc.byCode.MP || 0).toLocaleString('en-IN')}</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card">
             <div class="text-[11px] font-medium text-slate-500">CBSE Records</div>
             <div class="font-display font-extrabold text-xl text-emerald-700 mt-0.5">${cbseCount.toLocaleString('en-IN')}</div>
           </div>
@@ -971,12 +1000,9 @@ window.AdminView = (function () {
             <div class="text-[11px] font-medium text-slate-500">Trash Bin</div>
             <div class="font-display font-extrabold text-xl text-red-600 mt-0.5">${stats.deletedCount}</div>
           </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card">
-            <div class="text-[11px] font-medium text-slate-500">Ongoing Cases</div>
-            <div class="font-display font-extrabold text-xl text-navy-900 mt-0.5">${activeCases}</div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card">
-            <a href="/?view=admin">Review objections →</a>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-card flex flex-col justify-center">
+            <div class="text-[11px] font-medium text-slate-500">${activeCases} ongoing case(s)</div>
+            <a class="text-xs font-bold text-navy-800 underline mt-0.5" href="/?view=admin">Review objections →</a>
           </div>
         </div>
 

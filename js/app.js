@@ -287,6 +287,10 @@ window.APP_STATE = {
       sel.addEventListener('change', () => {
         const key = sel.getAttribute('data-admin-filter');
         window.APP_STATE.adminFilters[key] = sel.value;
+        if (key === 'state') {
+          window.APP_STATE.adminFilters.district = 'All';
+          window.APP_STATE.adminFilters.management = 'All';
+        }
         window.APP_STATE.adminPage = 1;
         render();
       });
@@ -373,13 +377,13 @@ window.APP_STATE = {
 
     document.getElementById('admin-export-filtered-csv-btn')?.addEventListener('click', () => {
       const list = window.AdminView.getAdminFilteredSchools(window.APP_STATE);
-      downloadTextFile(window.Store.exportSchoolsCSV(list), `schoolcheck-delhi-filtered-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
+      downloadTextFile(window.Store.exportSchoolsCSV(list), `schoolcheck-india-filtered-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
       window.UI.toast(`Exported ${list.length.toLocaleString('en-IN')} schools to CSV.`, 'success');
     });
 
     document.getElementById('admin-export-all-csv-btn')?.addEventListener('click', () => {
       const list = window.Store.getSchools();
-      downloadTextFile(window.Store.exportSchoolsCSV(list), `schoolcheck-delhi-all-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
+      downloadTextFile(window.Store.exportSchoolsCSV(list), `schoolcheck-india-all-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
       window.UI.toast(`Exported all ${list.length.toLocaleString('en-IN')} schools to CSV.`, 'success');
     });
 
@@ -862,6 +866,12 @@ window.APP_STATE = {
       const feeDev = Number(fd.get('developmentAnnual')) || 0;
       const feeTr = Number(fd.get('transportAnnual')) || 0;
 
+      const stateCodeVal = (fd.get('stateCode') || existing?.stateCode || 'DL').trim().toUpperCase();
+      const stateMeta = (window.INDIA_STATES || []).find((st) => st.code === stateCodeVal);
+      const stateNameVal = stateMeta?.name || existing?.state || (stateCodeVal === 'MP' ? 'Madhya Pradesh' : 'NCT of Delhi');
+      const blockVal = (fd.get('block') || '').trim();
+      const districtVal = (fd.get('district') || '').trim() || existing?.district || (stateCodeVal === 'MP' ? 'Madhya Pradesh' : 'Delhi');
+      const zoneVal = (fd.get('zone') || '').trim();
       const payload = {
         ...(existing || {}),
         id: existingId || 'custom-' + Date.now(),
@@ -869,13 +879,15 @@ window.APP_STATE = {
         name: (fd.get('name') || '').trim(),
         shortName: (fd.get('name') || '').trim().slice(0, 30),
         udiseCode: (fd.get('udiseCode') || '').trim() || 'Missing',
-        management: (fd.get('management') || '').trim() || existing?.management || 'DOE Unaided',
-        district: (fd.get('district') || '').trim() || existing?.district || 'Delhi',
-        zone: (fd.get('zone') || '').trim(),
+        management: (fd.get('management') || '').trim() || existing?.management || (stateCodeVal === 'MP' ? 'MP Private Unaided' : 'DOE Unaided'),
+        district: districtVal,
+        zone: zoneVal,
+        block: blockVal || existing?.block || '',
         mcdZone: (fd.get('mcdZone') || '').trim(),
-        city: existing?.city || 'Delhi',
-        state: existing?.state || 'NCT of Delhi',
-        area: `${(fd.get('district') || '').trim() || 'Delhi'}${fd.get('zone') ? ` (Zone ${fd.get('zone').trim()})` : ''}`,
+        city: existing?.city || blockVal || districtVal,
+        state: stateNameVal,
+        stateCode: stateCodeVal,
+        area: blockVal ? `${blockVal}, ${districtVal}` : `${districtVal}${zoneVal ? ` (Zone ${zoneVal})` : ''}`,
         pincode: (fd.get('pincode') || '').trim(),
         address: (fd.get('address') || '').trim(),
         phone: (fd.get('phone') || '').trim() || 'Not Listed',
@@ -900,8 +912,8 @@ window.APP_STATE = {
           status: fd.get('recStatus'),
           registrationNumber: (fd.get('regNumber') || '').trim() || existing?.recognition?.registrationNumber || 'PENDING',
           validUntil: fd.get('validUntil') || '',
-          educationAct: existing?.recognition?.educationAct || 'Delhi School Education Act & Rules (DSEAR), 1973',
-          authority: existing?.recognition?.authority || 'Delhi DoE / Edudel',
+          educationAct: existing?.recognition?.educationAct || (stateCodeVal === 'MP' ? 'MP RTE / State Education Portal (Verify Recognition Separately)' : 'Delhi School Education Act & Rules (DSEAR), 1973'),
+          authority: existing?.recognition?.authority || (stateCodeVal === 'MP' ? 'UDISE+ / MP Education Portal' : 'Delhi DoE / Edudel'),
           acceptingAdmissionsWithIssue: fd.get('acceptingWithIssue') === 'on'
         },
         levels: window.Store.mapLevelToFilterGroups((fd.get('levelLabel') || '').trim()),
@@ -1004,7 +1016,7 @@ window.APP_STATE = {
     const hits = [];
     for (let i = 0; i < all.length && hits.length < 15; i++) {
       const s = all[i];
-      if (`${s.name} ${s.schoolId} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.district}`.toLowerCase().includes(q)) {
+      if (`${s.name} ${s.stateCode || ''} ${s.schoolId} ${s.udiseCode || ''} ${s.affiliationCode || ''} ${s.cbseSchoolCode || ''} ${s.district} ${s.block || ''}`.toLowerCase().includes(q)) {
         hits.push(s);
       }
     }
@@ -1014,7 +1026,7 @@ window.APP_STATE = {
       box.innerHTML = hits.map((s) => `
         <button type="button" data-pick-modal-school="${window.UI.escapeHtml(s.id)}" class="w-full text-left px-3 py-2 hover:bg-navy-50 border-b border-slate-100 last:border-0">
           <div class="font-bold text-xs text-navy-900 truncate">${window.UI.escapeHtml(s.name)}</div>
-          <div class="text-[11px] text-slate-500 truncate">${window.UI.escapeHtml(s.schoolId)}${s.affiliationCode && s.affiliationCode !== 'Unverified' ? ` • Aff: ${window.UI.escapeHtml(s.affiliationCode)}` : ''} • ${window.UI.escapeHtml(s.district)}</div>
+          <div class="text-[11px] text-slate-500 truncate">${window.UI.escapeHtml(s.stateCode || 'IN')} • ${s.isMpUdise ? `UDISE: ${window.UI.escapeHtml(s.udiseCode)}` : window.UI.escapeHtml(s.schoolId)}${s.affiliationCode && s.affiliationCode !== 'Unverified' ? ` • Aff: ${window.UI.escapeHtml(s.affiliationCode)}` : ''} • ${window.UI.escapeHtml(s.district)}${s.block ? ` (${window.UI.escapeHtml(s.block)})` : ''}</div>
         </button>
       `).join('');
     }

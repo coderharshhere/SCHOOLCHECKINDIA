@@ -130,6 +130,14 @@ test('school edits and private queues are owner only, ratings are per account',a
   assert.equal((await api('find?q=Updated')).length,0);
   await api('edit','owner',{school,operation:'restore'});
   assert.equal((await api('find?q=Updated'))[0][0],school);
+  const udiseEdit={school:campus,operation:'save',payload:JSON.stringify({id:campus,name:'Updated MP School',recognition:{},safety:{}})};
+  await api('edit','member',udiseEdit,403);
+  await api('edit','owner',udiseEdit);
+  assert.equal((await api('find?q=Updated+MP+School'))[0][0],campus);
+  await api('edit','owner',{school:campus,operation:'trash'});
+  assert.equal((await api('find?q=Updated+MP+School')).length,0);
+  await api('edit','owner',{school:campus,operation:'restore'});
+  assert.equal((await api('find?q=Updated+MP+School'))[0][0],campus);
   await api('rate','member',{school,stars:1});
   await api('rate','member',{school,stars:5});
   await api('rate','another',{school,stars:3});
