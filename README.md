@@ -4,6 +4,14 @@ SchoolCheck India helps parents search and compare Delhi schools, inspect public
 
 The bundled **19 December 2026** snapshot has 6,338 Delhi DoE rows and 2,256 CBSE SARAS rows. Of the CBSE entries, 748 are matched and 1,508 appear separately. The result is **7,846 directory profiles**. Unmatched entries may refer to the same campus. The public records snapshot is dated **20 December 2026**. An unknown field says nothing about safety or wrongdoing.
 
+## Madhya Pradesh directory and school photos
+
+[MP private schools](https://coderharshhere.github.io/SCHOOLCHECKINDIA/mp.html) covers 55 districts and defaults to the 28,583 operational private records in the 2026–27 UDISE+ extract. A separate state-aided filter shows another 489 entries. Search by district, block, UDISE code, name, PIN or village. Use highest class to group schools, or class offered to include schools serving that grade. CSV downloads include the full filtered result across pages. See [source, attribution and licence](data/mp/SOURCES.md). The existing 1,766 MP CBSE affiliation records stay separate to avoid assuming that affiliation and UDISE identifiers describe distinct campuses.
+
+Open a school and choose **View or upload school photos** or use the [photo picker](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/?view=photos). A signed-in contributor can send up to six photos per 24 hours after agreeing to the undertaking and public display. Choose only a building or empty facility. Avoid faces, pupils, private details and vehicle plates. The browser resizes and converts the photo to JPEG. The service strips metadata segments, checks size and structure, and stores the photo privately for owner review. These checks cannot determine what is visible or establish rights to the image. Inspect every full-size image and caption before approval.
+
+**Super Admin → Pending photos** approves or rejects submissions. **Published photos** removes a public image. Only approved photos appear on the public gallery API (`/api/photos?school=udise-23010800503`). The photo queue is separate from public document submissions. Run the additive migrations in order. The hosted source also needs the six data parts and SOURCES.md under `portal/data/mp/` for its school picker.
+
 ## Production
 
 The [public directory](https://coderharshhere.github.io/SCHOOLCHECKINDIA/) reads the [community service](https://schoolcheck-india-records.outerraspberry2.chatgpt.site/) without credentials. GitHub Pages serves the directory snapshot. The separate service hosts accounts, shared ratings, school edits, public documents, votes and private cases. You can browse both anonymously. When the service is unavailable, the directory remains searchable and shows snapshot data. Previous local edits and private reports are never uploaded.

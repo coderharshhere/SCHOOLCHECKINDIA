@@ -1,3 +1,4 @@
+import { cleanCampusPhoto } from './photos.mjs';
 import { readNews, writeNews } from './news.mjs';
 // Runs only behind the Sites dispatch layer, which supplies authenticated
 // identities. Never trust a client-provided email, role or account ID.
@@ -84,7 +85,7 @@ async function route(request, env, assets, names, getSnapshot) {
   const user=()=>demand(signed,'Please sign in to continue.',401);
   const audit=(kind,target,note='')=>stmt('INSERT INTO audit(actor,action,target,note) VALUES(?,?,?,?)',uid,kind,target,note);
   const schoolName=async id=>{
-    if(!id || !/^(dl|cbse|custom)-[a-zA-Z0-9-]+$/.test(id)) return null;
+    if(!id || !/^(dl|cbse|custom|mp|udise)-[a-zA-Z0-9-]+$/.test(id)) return null;
     const row=await one('SELECT payload,trashed FROM changes WHERE school=?',id);
     if(row?.trashed) return null;
     return (row?.payload && JSON.parse(row.payload).name) || names[id] || null;
@@ -109,7 +110,7 @@ async function route(request, env, assets, names, getSnapshot) {
     }
     if(path==='/api/health') {
       await one('SELECT count(*) FROM members');
-      return json({status:'ok',schools:Object.keys(names).length,snapshot:getSnapshot().date},200,true);
+      return json({status:'ok',schools:Object.keys(getSnapshot().profiles).length,udiseRecords:Object.keys(names).filter(k=>k.startsWith('udise-')).length,snapshot:getSnapshot().date},200,true);
     }
     if(path==='/api/schools') {
       const q=(query.get('q')||'').trim().toLowerCase();
@@ -173,6 +174,21 @@ async function route(request, env, assets, names, getSnapshot) {
       }
       return json({rows:data,more:rows.length>20,label},200,!signed && !mine);
     }
+    if(path==='/api/photos') {
+      const school=query.get('school');
+      const label=await schoolName(school);
+      demand(label,'School not found.',404);
+      const page=Math.min(10000,Math.max(0,parseInt(query.get('page'),10)||0));
+      const rows=await all("SELECT id,caption,created FROM campus_photos WHERE school=? AND status='approved' ORDER BY created DESC,id LIMIT 13 OFFSET ?",school,page*12);
+      return json({label,photos:rows.slice(0,12),more:rows.length>12},200,true);
+    }
+    if(path==='/api/campus-photo') {
+      const row=await one('SELECT school,object_key,status FROM campus_photos WHERE id=?',query.get('id')||'');
+      demand(row&&(admin||(row.status==='approved'&&await schoolName(row.school))),'Photo unavailable.',404);
+      const obj=await env.BUCKET.get(row.object_key);
+      demand(obj,'Photo unavailable.',404);
+      return new Response(obj.body,{headers:{...fresh,'Content-Type':'image/jpeg','Content-Security-Policy':"default-src 'none'; sandbox"}});
+    }
     if(path==='/api/admin') {
       isAdmin();
       const page=Math.max(0,parseInt(query.get('page'),10)||0);
@@ -181,6 +197,11 @@ async function route(request, env, assets, names, getSnapshot) {
         disputes:"stage='disputed'", private:'private=1', records:'1',
         flags:'EXISTS(SELECT 1 FROM flags WHERE record=review.id)'
       };
+      if(tab==='photos'||tab==='gallery'){
+        const status=tab==='photos'?'pending':'approved';
+        return json({rows:await attachName(await all(
+          'SELECT id,school,author,caption,created,status FROM campus_photos WHERE status=? ORDER BY created DESC,id LIMIT 21 OFFSET ?',status,page*20))});
+      }
       if(tab==='people') return json({rows:await all('SELECT uid,email,blocked,joined FROM members ORDER BY blocked DESC,joined DESC,uid LIMIT 21 OFFSET ?',page*20)});
       if(tab==='audit') return json({rows:await all('SELECT action,target,note,created FROM audit ORDER BY id DESC LIMIT 21 OFFSET ?',page*20)});
       if(tab==='claims') return json({rows:await attachName(await all("SELECT c.id,c.school,c.role,c.created,c.status,c.applicant,m.email FROM claims c JOIN members m ON m.uid=c.applicant ORDER BY (c.status='pending') DESC,c.created DESC,c.id LIMIT 21 OFFSET ?",page*20))});
@@ -244,6 +265,22 @@ async function route(request, env, assets, names, getSnapshot) {
     }
     return json({ok:true,id:target});
   };
+  if(action==='upload-photo'){
+    const name=await schoolName(school);
+    demand(name,'Choose a listed school.',400);
+    consent();
+    demand(form.get('photoConsent')==='campus-v1','Confirm permission and campus photo guidelines.',400);
+    const caption=field(form,'caption',2,100);
+    publicText(caption);
+    const photo=cleanCampusPhoto(await readFile(form,true),demand);
+    const recent=await one("SELECT count(*) AS n FROM campus_photos WHERE author=? AND created>=datetime('now','-1 day')",uid);
+    demand(recent.n<6,'Six photos per day. Please try again later.',429);
+    const key=crypto.randomUUID();
+    const agreement=pledge+' I permit public display of this campus photo. No people, personal information or private documents are visible.';
+    return write(stmt(`INSERT INTO campus_photos(id,school,author,object_key,caption,undertaking)
+      SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM campus_photos WHERE author=? AND created>=datetime('now','-1 day'))<6`,
+      key,school,uid,photo.key,caption,agreement,uid),action,key,'campus-v1',photo);
+  }
   if(['submit','claim','object'].includes(action)) {
     consent();
     const limited=await one("SELECT count(*) AS n FROM audit WHERE actor=? AND action IN ('submit','claim','object') AND created>=datetime('now','-1 day')",uid);
@@ -303,6 +340,20 @@ async function route(request, env, assets, names, getSnapshot) {
     return write(stmt("INSERT INTO flags(record,reporter,note) SELECT id,?,? FROM review WHERE id=? AND "+visible+" ON CONFLICT(record,reporter) DO UPDATE SET note=excluded.note",uid,reason,id),action,id);
   }
   isAdmin();
+  if(action==='review-photo'){
+    const decision=form.get('decision');
+    demand(['approved','rejected','hidden'].includes(decision),'Invalid decision.',400);
+    const before=decision==='hidden'?'approved':'pending';
+    const photo=await one('SELECT school,object_key FROM campus_photos WHERE id=? AND status=?',id,before);
+    demand(photo,'This photo has already changed.',409);
+    if(decision==='approved') demand(await schoolName(photo.school),'School no longer listed.',409);
+    const result=await write(stmt('UPDATE campus_photos SET status=?,reviewed=CURRENT_TIMESTAMP WHERE id=? AND status=?',
+      decision,id,before),action,id,decision);
+    if(decision!=='approved'){
+      try{await env.BUCKET.delete(photo.object_key);}catch{console.warn('Failed to remove retired photo');}
+    }
+    return result;
+  }
   if(action==='news') return writeNews({form,one,stmt,schoolName,demand,json,write,readFile,env});
   if(action==='claim-status') {
     const status=field(form,'status',1,16);
@@ -324,7 +375,7 @@ async function route(request, env, assets, names, getSnapshot) {
   }
   if(action==='edit') {
     const operation=field(form,'operation',1,15);
-    demand(/^(?:dl|cbse|custom)-[0-9]+$/.test(school),'Invalid school ID.',400);
+    demand(/^(?:dl|cbse|custom|mp)-[0-9]+$/.test(school),'Invalid school ID.',400);
     if (operation==='revert') return write(stmt('DELETE FROM changes WHERE school=?',school),action,school,operation);
     if (operation==='trash'||operation==='restore') {
       return write(stmt('INSERT INTO changes(school,trashed) VALUES(?,?) ON CONFLICT(school) DO UPDATE SET trashed=excluded.trashed',school,operation==='trash'?1:0),action,school,operation);

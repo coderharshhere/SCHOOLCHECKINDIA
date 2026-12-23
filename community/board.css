@@ -54,3 +54,9 @@ summary{cursor:pointer;font-weight:650;color:var(--blue)}
 .text{white-space:pre-wrap}
 footer.wrap{border-top:1px solid var(--line);padding-block:24px}
 @media(max-width:520px){.wrap{padding-inline:14px}.actions{gap:9px}nav{gap:16px}.bar{gap:6px}main.wrap{padding-top:18px}}
+
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px}
+figure{margin:0 0 12px;max-width:740px}
+figure img{width:100%;max-height:500px;object-fit:contain;border-radius:12px;background:#e2eaf0}
+.gallery figure img{height:230px;object-fit:cover}
+figcaption{padding:5px 0;color:var(--muted)}

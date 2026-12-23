@@ -11,6 +11,7 @@ function portal(){
   const sql=new DatabaseSync(':memory:'),objects=new Map();
   sql.exec(readFileSync('community/drizzle/0000_community.sql','utf8'));
   sql.exec(readFileSync('community/drizzle/0001_school_news.sql','utf8'));
+  sql.exec(readFileSync('community/drizzle/0002_campus_photos.sql','utf8'));
   const env={
     PORTAL_OWNER_EMAIL:'owner@example.org',
     DB:{
@@ -27,7 +28,7 @@ function portal(){
     },
     BUCKET:{put:(k,b)=>objects.set(k,b),get:k=>objects.has(k)?{body:objects.get(k)}:null,delete:k=>objects.delete(k)}
   };
-  const worker=makeService({'/':'portal','/directory':'staff'},{[school]:'School A','dl-999':'School B'});
+  const worker=makeService({'/':'portal','/directory':'staff'},{[school]:'School A','dl-999':'School B','udise-23010800503':'MP School','mp-1000001':'MP CBSE'});
   return async(path,uid,fields,expected=200,otherOrigin=origin)=>{
     const headers={origin:otherOrigin,'x-schoolcheck':'1'};
     if(uid){headers['oai-authenticated-user-id']=uid;headers['oai-authenticated-user-email']=uid+'@example.org';}
@@ -209,4 +210,57 @@ test('the news archive orders, filters and pages public posts',async()=>{
   assert.match(await api('/news?kind=Article'),/&lt;Test&gt; &amp; opinion/);
   assert.doesNotMatch(await api('/news?kind=News'),/opinion/);
   assert.match(await api('/news?school='+school),/name="school" value="dl-1234"/);
+});
+
+const jpeg=Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAAUABQDAREAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAYJ/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8Anu1TQ4AAAAAAAD//2Q==','base64');
+const campus='udise-23010800503';
+const picture={school:campus,document:new Blob([jpeg],{type:'image/jpeg'}),caption:'Front gate',undertaking:'v1',photoConsent:'campus-v1'};
+test('campus photos require sign-in, both confirmations, a listed school and a valid image',async()=>{
+  const api=portal();
+  await api('upload-photo',null,picture,401);
+  await api('upload-photo','parent',picture,403,'https://third-party.example');
+  for (const key of ['undertaking','photoConsent','caption','school'])await api('upload-photo','parent',{...picture,[key]:''},400);
+  for (const document of [pdf,new Blob(['broken'],{type:'image/jpeg'}),new Blob([jpeg,'trailing'],{type:'image/jpeg'})]){
+    await api('upload-photo','parent',{...picture,document},415);
+  }
+  await api('upload-photo','parent',{...picture,school:'udise-00000000000'},400);
+  await api('photos?school=udise-00000000000',null,null,404);
+  assert.deepEqual((await api('photos?school='+campus)).photos,[]);
+  assert.equal((await api('find?q=23010800503'))[0][0],campus);
+  await api('upload-photo','parent',{...picture,school:'mp-1000001'});
+  await api('block','owner',{id:'parent',blocked:'1',reason:'Misleading photo'});
+  await api('upload-photo','parent',picture,403);
+});
+test('only an owner can publish or remove photos, JPEG metadata and uploader identity do not reach visitors',async()=>{
+  const api=portal();
+  const document=new Blob([jpeg.subarray(0,2),Uint8Array.of(255,225,0,8),'secret',jpeg.subarray(2)],{type:'image/jpeg'});
+  const {id}=await api('upload-photo','parent',{...picture,document});
+  const url='campus-photo?id='+id,action={id,decision:'approved'};
+  await api(url,null,null,404);
+  await api(url,'parent',null,404);
+  await api('admin?tab=photos','parent',null,403);
+  const queue=await api('admin?tab=photos','owner');
+  assert.equal(queue.rows[0].id,id);
+  assert.equal(queue.rows[0].schoolName,'MP School');
+  assert.doesNotMatch(await api(url,'owner'),/secret/);
+  await api('review-photo','parent',action,403);
+  await api('review-photo','owner',action);
+  await api('review-photo','owner',action,409);
+  const result=await api('photos?school='+campus);
+  assert.deepEqual(Object.keys(result.photos[0]).sort(),['caption','created','id']);
+  assert.deepEqual((await api('photos?school='+school)).photos,[]);
+  assert.equal((await api('admin?tab=gallery','owner')).rows[0].id,id);
+  assert.doesNotMatch(await api(url),/secret|JFIF/);
+  await api('review-photo','owner',{id,decision:'hidden'});
+  await api(url,null,null,404);
+  assert.equal((await api('photos?school='+campus)).photos.length,0);
+  const second=await api('upload-photo','parent',picture);
+  await api('review-photo','owner',{id:second.id,decision:'rejected'});
+  await api('campus-photo?id='+second.id,null,null,404);
+  assert.equal((await api('admin?tab=photos','owner')).rows.length,0);
+});
+test('campus photo submissions are limited per account and day',async()=>{
+  const api=portal();
+  for(let n=0;n<6;n++)await api('upload-photo','parent',picture);
+  await api('upload-photo','parent',picture,429);
 });

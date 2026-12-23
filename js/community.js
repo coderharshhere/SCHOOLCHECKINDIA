@@ -14,6 +14,8 @@ window.Community = (() => {
     const hi = window.APP_STATE.lang === 'hi';
     return '<section class="bg-white p-5 border rounded-2xl mb-5"><h2 class="font-bold text-lg">' +
       (hi?'सामुदायिक रिकॉर्ड और स्कूल का पक्ष':'Community records and school responses') + '</h2>'+
+      '<a class="inline-block mt-3 text-sm text-emerald-800 font-bold underline" href="'+origin+'/?view=photos&amp;'+q+'">'+
+      (hi?'स्कूल की फोटो देखें या जोड़ें':'View or upload school photos')+'</a><div class="flex flex-wrap gap-2 mt-3" id="campus-thumbs"></div>'+
       '<div id="public-records" class="text-sm my-3 space-y-3"></div><div class="flex flex-wrap gap-4 text-sm font-semibold underline text-navy-700">'+
       '<a href="'+origin+'/?'+q+'">'+(hi?'सभी रिकॉर्ड देखें और वोट करें':'View all records &amp; vote')+'</a>'+
       '<a href="'+origin+'/?view=submit&amp;'+q+'">'+(hi?'रिकॉर्ड जोड़ें':'Add record')+'</a>'+
@@ -23,6 +25,10 @@ window.Community = (() => {
     const box = document.getElementById('public-records');
     if (!box || !hosted) return;
     const hi = window.APP_STATE.lang === 'hi';
+    const thumbs=document.getElementById('campus-thumbs');
+    if(thumbs)read('photos?school='+encodeURIComponent(id)).then(({photos})=>{
+      thumbs.innerHTML=photos.slice(0,4).map(p=>`<a href="${origin}/?view=photos&amp;school=${encodeURIComponent(id)}"><img alt="${window.UI.escapeHtml(p.caption)}" loading="lazy" class="rounded-lg w-32 h-24 object-cover" src="${origin}/api/campus-photo?id=${encodeURIComponent(p.id)}"></a>`).join('');
+    }).catch(()=>{ /* Direct gallery link stays available. */ });
     const status = hi ? {
       disputed:'स्कूल की आपत्ति · आरोप अभी साबित नहीं हुआ है · समीक्षा जारी है',
       supported:'समुदाय का समर्थन · आधिकारिक पुष्टि बाकी है', accepted:'सुपर एडमिन ने स्वीकार किया'

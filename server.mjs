@@ -22,6 +22,9 @@ const snapshot = Store.getMeta().asOfDate;
 const html = read('index.html').replace('data-ratings="local"', 'data-ratings="shared"');
 // Serve only the app shell and its own static assets, never the DB or working tree.
 const assets = new Map([['/', html], ['/index.html', html]]);
+for (const path of ['mp.html','js/mp.js','css/mp.css',...Array.from({length:6},(_,i)=>'data/mp/schools-'+i+'.json')]){
+  assets.set('/'+path,read(path));
+}
 assets.set('/google3f4eb8856839a5d4.html', read('google3f4eb8856839a5d4.html'));
 for (const [, path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) {
   assets.set('/' + path, read(path));
@@ -97,7 +100,7 @@ export function createPortal(file = process.env.RATINGS_DB || join(homedir(), '.
         return fail(405, 'Method not allowed');
       }
       if (assets.has(path)) {
-        const type = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html';
+        const type = path.endsWith('.json') ? 'application/json' : path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html';
         res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache' });
         return res.end(assets.get(path));
       }

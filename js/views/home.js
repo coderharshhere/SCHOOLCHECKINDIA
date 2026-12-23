@@ -193,15 +193,21 @@ window.HomeView = (function () {
     return `<button type="button" data-filter-group="${group}" data-filter-value="${esc(value)}" class="filter-chip ${isActive ? 'active' : 'bg-white text-slate-600 border-slate-200 hover:border-navy-300 hover:text-navy-900'} px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap">${esc(label)}</button>`;
   }
 
+  function mpPath(term = '') {
+    const root=typeof location!=='undefined' && location.origin===window.Community.origin?'https://coderharshhere.github.io/SCHOOLCHECKINDIA/':'';
+    return root+'mp.html'+(term?'?q='+encodeURIComponent(term):'');
+  }
+
   function renderAutocomplete(query) {
     const q = (query || '').trim().toLowerCase();
     if (q.length < 2) return '';
     const schools = window.Store.getSchools();
     const matches = window.Directory.search(schools, q, { limit: 7 });
+    const mpLink=`<a class="block text-sm text-emerald-800 p-3 bg-emerald-50 font-bold" href="${mpPath(q)}">MP Private Schools · Search “${esc(query)}” →</a>`;
     if (!matches.length) {
-      return `<div class="p-4 text-sm text-slate-500 text-center">No instant matches for “${esc(query)}”. Press Enter to search all ${schools.length.toLocaleString('en-IN')} schools.</div>`;
+      return mpLink + `<div class="p-4 text-sm text-slate-500 text-center">No instant matches for “${esc(query)}”. Press Enter to search all ${schools.length.toLocaleString('en-IN')} schools.</div>`;
     }
-    return matches.map((s) => `
+    return mpLink + matches.map((s) => `
       <button type="button" data-action="open-school" data-id="${esc(s.id)}" class="w-full px-4 py-3 text-left hover:bg-navy-50/70 transition-colors flex items-center justify-between gap-3 border-b border-slate-100 last:border-0">
         <div class="min-w-0">
           <div class="font-semibold text-sm text-navy-900 truncate">${esc(s.name)}</div>
@@ -422,7 +428,7 @@ window.HomeView = (function () {
                 ${window.t('hero.title')}
               </h1>
               <p class="mt-3.5 text-sm sm:text-base text-slate-200/90 leading-relaxed max-w-2xl mx-auto">
-                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official school records across <strong>Delhi (${dlCount.toLocaleString('en-IN')})</strong> & <strong>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</strong> by Name, State, District, Affiliation No., DoE ID, UDISE+, Principal, or Pincode.
+                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official school records across <strong>Delhi (${dlCount.toLocaleString('en-IN')})</strong> & <strong>MP CBSE (${mpCount.toLocaleString('en-IN')})</strong> by Name, State, District, Affiliation No., DoE ID, UDISE+, Principal, or Pincode.
               </p>
 
               <!-- State Quick Switcher Pills -->
@@ -434,8 +440,9 @@ window.HomeView = (function () {
                   NCT of Delhi (${dlCount.toLocaleString('en-IN')})
                 </button>
                 <button type="button" data-select-state="MP" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'MP' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
-                  Madhya Pradesh (${mpCount.toLocaleString('en-IN')})
+                  MP CBSE (${mpCount.toLocaleString('en-IN')})
                 </button>
+                <a class="px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-950 hover:bg-white" href="${mpPath()}">${state.lang==='hi'?'मध्य प्रदेश के निजी स्कूल':'MP Private Schools'} (28,583) →</a>
                 <button type="button" data-action="open-states" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-dashed border-white/35 bg-white/5 hover:bg-white/15 text-emerald-200">
                   + Other States (34 Planned)
                 </button>
@@ -499,10 +506,20 @@ window.HomeView = (function () {
           </div>
         </section>
 
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div><h2 class="font-display font-bold text-lg text-navy-900">${state.lang==='hi'?'मध्य प्रदेश के निजी स्कूल':'MP Private Schools'}</h2>
+            <p class="text-sm text-slate-600 mt-1">UDISE+ 2026–27 · 28,583 ${state.lang==='hi'?'निजी स्कूल · 55 ज़िले · कक्षा 1 से 12':'private schools · 55 districts · Classes 1–12'}</p></div>
+            <div class="flex items-center gap-4 flex-wrap text-sm font-bold">
+            <a class="text-emerald-800 underline" href="${window.Community.origin}/?view=photos">${state.lang==='hi'?'स्कूल की फोटो जोड़ें':'Upload school photo'}</a>
+            <a class="bg-navy-900 rounded-xl text-white px-4 py-3" href="${mpPath()}">${state.lang==='hi'?'निजी स्कूल खोजें':'Browse private schools'} →</a></div>
+          </div>
+        </section>
         ${window.Community.newsPanel()}
 
         <!-- Registry Filters & Results -->
         <section id="registry-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9">
+          ${f.state==='MP'||(state.searchQuery&&f.state!=='DL')?`<a class="block mb-4 font-bold text-emerald-800 underline" href="${mpPath(state.searchQuery)}">${state.lang==='hi'?'मध्य प्रदेश के 28,583 निजी स्कूलों में भी खोजें':'Search the 28,583 MP private school records'} ${esc(state.searchQuery)} →</a>`:''}
           <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 mb-7 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
               <div class="flex items-center gap-2">

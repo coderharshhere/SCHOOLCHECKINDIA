@@ -107,7 +107,7 @@ async function records() {
       const rating=(await get('ratings')).ratings.find(r=>r.school===school);
       out+='<section class="panel"><h2>Community rating</h2><p>'+(rating?'★ '+(rating.total/rating.count).toFixed(1)+' / 5 · '+rating.count+' ratings':'No ratings yet')+'</p>'+
         (writable()?form('rate',hidden('school',school)+'<div class="actions">'+[1,2,3,4,5,...(rating?.mine?[0]:[])].map(n=>'<button name="stars" value="'+n+'" aria-pressed="'+(rating?.mine===n)+'">'+(n?n+' ★':'Remove')+'</button>').join('')+'</div>'+(rating?.mine?'Your rating is '+rating.mine+' / 5.':'Choose one rating. You can update it later.')):notice())+
-        '<div class="actions"><a href="/?view=submit&amp;school='+enc(school)+'">Add a record</a><a href="/?view=helper&amp;school='+enc(school)+'">School Helper</a></div></section>';
+        '<div class="actions"><a href="'+galleryUrl(school)+'">School photos · Upload</a><a href="/?view=submit&amp;school='+enc(school)+'">Add a record</a><a href="/?view=helper&amp;school='+enc(school)+'">School Helper</a></div></section>';
     }
   }
   return out+(data.rows.length?data.rows.map(r=>card(r)).join(''):'<div class="panel"><h2>'+(id?'Record unavailable':'No records here yet')+'</h2><p>Absence of reports does not establish safety or compliance.</p></div>')+pagination(data.more);
@@ -121,7 +121,50 @@ function moderate(r) {
       '<label>Final decision<select name="stage">'+(r.decided?'':'<option value="accepted">Accept</option><option value="rejected">Reject</option>')+'<option value="hidden">Hide from public view</option></select></label>'+
       '<p>Reasons on public records will be published. Never include personal details.</p>'+reason(600)+'<button>Save decision</button>',r.id))+block(r.author);
 }
+const galleryUrl=code=>'/?view=photos&school='+enc(code);
+const photoUrl=id=>'/api/campus-photo?id='+enc(id);
+const photoFigure=r=>`<figure><a href="${photoUrl(r.id)}" target="_blank" rel="noopener"><img alt="${h(r.caption)}" loading="lazy" src="${photoUrl(r.id)}"></a><figcaption>${h(r.caption)}</figcaption></figure>`;
+async function photosPage(){
+  if(!school){
+    return banner('School photos','स्कूल चुनें और परिसर की तस्वीरें देखें या अपनी फोटो भेजें।')+
+      '<form class="panel" id="photo-picker" action="/">'+hidden('view','photos')+picker()+
+      '<p><button>View photos &amp; upload</button></p><a href="https://coderharshhere.github.io/SCHOOLCHECKINDIA/mp.html">Browse MP private schools →</a></form>';
+  }
+  const data=await get('photos?school='+enc(school)+'&page='+page);
+  const uploadBox=writable()?form('upload-photo',hidden('school',school)+`
+    <label>School photo · स्कूल की फोटो<input required type="file" name="document" accept="image/jpeg,image/png,image/webp"></label>
+    <small>JPG, PNG or WebP up to 8 MB. The browser resizes the photo before sending.</small><div id="preview"></div>
+    <label>Caption · विवरण<input required name="caption" maxlength="100" minlength="2" placeholder="Main entrance / मुख्य प्रवेश द्वार"></label>
+    <label class="pledge"><input type="checkbox" name="photoConsent" value="campus-v1" required>I permit public display of this campus photo. No people, personal information or private documents are visible.</label>`+
+    pledge()+'<button>Submit for review · जाँच के लिए भेजें</button>'):notice();
+  return banner(data.label,'School photos · '+school)+
+    (query.get('sent')==='1'&&writable()?'<p class="reply" role="status">Photo submitted for review. मंज़ूरी मिलने के बाद फोटो सार्वजनिक होगी।</p>':'')+
+    '<div class="actions"><a href="/?view=photos">Choose another school</a><a href="https://coderharshhere.github.io/SCHOOLCHECKINDIA/mp.html">MP private schools</a><a href="'+link(school)+'">Reviews &amp; records</a></div>'+
+    '<section class="panel"><h2>Upload school photo · स्कूल की फोटो जोड़ें</h2><p>Only upload a building, playground or empty facility. No students, faces, vehicles with visible plates, IDs or documents. Photos require Super Admin approval.</p><p lang="hi">सिर्फ़ परिसर की फोटो भेजें। बच्चों, लोगों, गाड़ी के नंबर या निजी जानकारी वाली तस्वीरें न भेजें।</p>'+uploadBox+'</section>'+
+    '<h2>School gallery</h2>'+(data.photos.length?'<div class="gallery">'+data.photos.map(photoFigure).join('')+'</div>':'<p>No approved photos yet.</p>')+pagination(data.more);
+}
+async function preparePhoto(file){
+  if(!file||!file.size||file.size>8388608||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Select a JPG, PNG or WebP up to 8 MB.');
+  let bitmap;
+  try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}
+  catch{throw Error('Could not read the photo. Try a smaller JPG or PNG.');}
+  const canvas=document.createElement('canvas');
+  try{
+    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  }finally{bitmap.close();}
+  const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.87));
+  if(!jpeg||jpeg.size>3145728)throw Error('Try a smaller image.');
+  return jpeg;
+}
 function adminCard(r,tab) {
+  if(tab==='photos'||tab==='gallery')return '<article><h2>'+h(r.schoolName)+'</h2><p>'+h(r.school)+' · '+h(r.created)+' UTC</p>'+photoFigure(r)+
+    (tab==='photos'?'<p>Check the campus, permission, caption and privacy before approving. Open the full image to inspect details.</p>':'')+
+    form('review-photo','<div class="actions">'+(tab==='photos'?'<button name="decision" value="approved">Approve &amp; publish</button><button class="secondary" name="decision" value="rejected">Reject</button>':'<button class="secondary" name="decision" value="hidden">Remove from gallery</button>')+'</div>',r.id)+block(r.author)+'</article>';
   if(tab==='claims')return '<article><h2>'+h(r.schoolName)+'</h2><p>'+h(r.school)+' · '+h(r.email)+' · '+h(r.status)+'</p><p>'+h(r.role)+'</p>'+doc(r,'proof','Private authority letter')+
     form('claim-status','<p>Verify authority independently with the school first.</p><div class="actions"><button name="status" value="approved">Approve</button><button class="secondary" name="status" value="rejected">Reject</button><button class="secondary" name="status" value="revoked">Revoke</button></div>',r.id)+block(r.applicant)+'</article>';
   if(tab==='people') return '<article><b>'+h(r.email)+'</b> · '+(r.blocked?'Blocked':'Active')+(r.blocked?form('block',reason()+'<button name="blocked" value="0">Unblock</button>',r.uid):block(r.uid))+'</article>';
@@ -132,7 +175,7 @@ async function adminPage() {
   const intro=banner('Super Admin','Only the authorised owner can review private documents, verify schools, block accounts and resolve objections.');
   if(!session.signed)return intro+'<div class="panel">'+login+'</div>';
   if(!session.admin)return intro+'<p class="notice">This account has no administrator access.</p>';
-  const tabs={disputes:'School objections',claims:'School requests',private:'Private concerns',flags:'Reported items',records:'All records',people:'Accounts',audit:'Activity'};
+  const tabs={disputes:'School objections',claims:'School requests',photos:'Pending photos',gallery:'Published photos',private:'Private concerns',flags:'Reported items',records:'All records',people:'Accounts',audit:'Activity'};
   const tab=query.get('tab')||'disputes';
   const data=await get('admin?tab='+enc(tab)+'&page='+page);
   return intro+'<div class="actions"><a class="button" href="/news/write">＋ Write a post</a><a class="button secondary" href="/news/manage">Manage posts</a><a href="/directory#admin">Manage school directory →</a></div><div class="filters">'+Object.entries(tabs).map(([k,v])=>'<a class="button secondary '+(k===tab?'selected':'')+'" href="/?view=admin&amp;tab='+k+'">'+v+'</a>').join('')+'</div>'+
@@ -143,15 +186,21 @@ main.addEventListener('submit',async event=>{
   if(!action)return;
   event.preventDefault();
   if(f.dataset.busy)return;
-  if(['decide','block','claim-status','object'].includes(action)&&!confirm('Confirm this action?'))return;
+  if(['decide','block','claim-status','object','review-photo'].includes(action)&&!confirm('Confirm this action?'))return;
   const body=new FormData(f,event.submitter);
   const error=f.querySelector('.error');
   f.dataset.busy='1';
   f.querySelectorAll('button').forEach(b=>b.disabled=true);
   error.textContent='';
   try{
+    if(action==='upload-photo'){
+      error.textContent='Preparing photo…';
+      body.set('document',await preparePhoto(body.get('document')),'campus.jpg');
+      error.textContent='Sending for review…';
+    }
     const result=await get(action,{method:'POST',headers:{'X-SchoolCheck':'1'},body});
-    if(action==='submit')location.assign(body.get('category')==='Private concern'?'/?view=mine':'/?id='+enc(result.id));
+    if(action==='upload-photo')location.assign(galleryUrl(body.get('school'))+'&sent=1');
+    else if(action==='submit')location.assign(body.get('category')==='Private concern'?'/?view=mine':'/?id='+enc(result.id));
     else if(action==='flag')f.replaceChildren('Sent to the Super Admin.');
     else location.reload();
   }catch(err){
@@ -163,8 +212,8 @@ main.addEventListener('submit',async event=>{
 async function start() {
   session=await get('session');
   document.querySelector('#account').innerHTML=session.signed?h(session.email)+' · <a target="_top" href="/signout-with-chatgpt?return_to=%2F">Sign out</a>':login;
-  document.querySelectorAll('nav a').forEach(a=>{if((new URL(a.href).searchParams.get('view')||'')===view)a.setAttribute('aria-current','page');});
-  main.innerHTML=view==='submit'?submitPage():view==='helper'?helperPage():view==='admin'?await adminPage():await records();
+  document.querySelectorAll('nav a').forEach(a=>{if(new URL(a.href).pathname==='/'&&(new URL(a.href).searchParams.get('view')||'')===view)a.setAttribute('aria-current','page');});
+  main.innerHTML=view==='photos'?await photosPage():view==='submit'?submitPage():view==='helper'?helperPage():view==='admin'?await adminPage():await records();
   const category=main.querySelector('[name=category]');
   const file=main.querySelector('[name=document]');
   if(category)category.onchange=()=>{
@@ -179,8 +228,9 @@ async function start() {
   if(file)file.onchange=()=>{
     const f=file.files[0],preview=document.querySelector('#preview');
     preview.replaceChildren();
-    file.setCustomValidity(f?.size>3*1024*1024?'Maximum file size is 3 MB.':'');
-    if(f&&['image/jpeg','image/png'].includes(f.type)&&file.validity.valid) {
+    const max=view==='photos'?8:3;
+    file.setCustomValidity(f?.size>max*1024*1024?'Maximum file size is '+max+' MB.':'');
+    if(f&&['image/jpeg','image/png','image/webp'].includes(f.type)&&file.validity.valid) {
       const img=new Image();img.alt='Upload preview';img.src=URL.createObjectURL(f);img.onload=()=>URL.revokeObjectURL(img.src);preview.append(img);
     }
   };

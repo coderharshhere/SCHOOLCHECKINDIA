@@ -20,7 +20,7 @@ function reading(post,cover,byline) {
     ${cover?`<img class="cover" src="${esc(cover)}" alt="${esc(post.alt)}">`:''}
     <div class="prose" dir="auto">${body}</div>
     ${post.source?`<p><a href="${esc(post.source)}" rel="noopener noreferrer" target="_blank">View original source ↗</a></p>`:''}
-    ${post.school?`<p><a href="${home}#school/${encodeURIComponent(post.school)}">${esc(post.schoolName)} · View school →</a></p>`:''}
+    ${post.school?`<p><a href="${home}${post.school.startsWith('udise-')?'mp.html?id='+encodeURIComponent(post.school.slice(6)):'#school/'+encodeURIComponent(post.school)}">${esc(post.schoolName)} · View school →</a></p>`:''}
   </article>`;
 }
 function editor(row) {

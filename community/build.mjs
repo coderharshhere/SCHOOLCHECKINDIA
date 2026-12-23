@@ -10,13 +10,21 @@ const html=read(root+'index.html').replace(/<link rel="preconnect"[\s\S]+?(?=<li
 assets['/directory']=html;
 for(const [,path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) assets['/'+path]=read(root+path);
 const window={};
-for(const file of ['delhi-data','cbse-data','delhi-records','directory','store']){
+for(const file of ['states-config','delhi-data','cbse-data','delhi-records','mp-data','directory','store']){
   vm.runInNewContext(assets['/js/'+file+'.js'],{window},{filename:file});
 }
 await window.Store.init();
 const schools=window.Store.getSchools();
 const names=Object.fromEntries(schools.map(s=>[s.id,s.name]));
 if(schools.length!==Object.keys(names).length||schools.length===0)throw Error('Directory index is inconsistent');
+// MP private schools keep UDISE identifiers separate from CBSE affiliation numbers.
+for(let n=0;n<6;n++){
+  for(const [code,name,district,block] of JSON.parse(read(root+'data/mp/schools-'+n+'.json'))){
+    const key='udise-'+code;
+    if(names[key])throw Error('Duplicate school code '+code);
+    names[key]=name+' · '+block+', '+district;
+  }
+}
 // Keep the snapshot API separate from live community posts and ratings.
 const snapshot={date:window.Store.getMeta().asOfDate,recordsDate:window.Store.getMeta().records.asOfDate,profiles:{},records:{}};
 for(const s of schools) {
@@ -27,7 +35,7 @@ for(const s of schools) {
 }
 fs.mkdirSync('worker',{recursive:true});
 // Inline the newsroom module for the single-file Worker target.
-const service=read('service.mjs').replace("import { readNews, writeNews } from './news.mjs';",'');
-fs.writeFileSync('worker/index.js',read('news.mjs')+'\n'+service.replace('export function makeService','function makeService')+
+const service=read('service.mjs').replace("import { cleanCampusPhoto } from './photos.mjs';",'').replace("import { readNews, writeNews } from './news.mjs';",'');
+fs.writeFileSync('worker/index.js',read('photos.mjs')+'\n'+read('news.mjs')+'\n'+service.replace('export function makeService','function makeService')+
   '\nexport default makeService('+JSON.stringify(assets)+','+JSON.stringify(names)+','+JSON.stringify(JSON.stringify(snapshot))+');\n');
 console.log('Bundled '+schools.length+' directory profiles and '+Object.keys(assets).length+' assets.');
