@@ -12,7 +12,7 @@ import { runInNewContext } from 'node:vm';
 const root = dirname(fileURLToPath(import.meta.url));
 const read = file => readFileSync(join(root, file), 'utf8');
 const window = {};
-for (const name of ['states-config', 'delhi-data', 'cbse-data', 'delhi-records', 'mp-data', 'directory', 'store']) {
+for (const name of ['states-config', 'delhi-data', 'cbse-data', 'delhi-records', 'mp-data', 'mp-udise-data', 'directory', 'store']) {
   runInNewContext(read('js/' + name + '.js'), { window }, { filename: name + '.js' });
 }
 const { Store, Directory } = window;

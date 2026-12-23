@@ -37,7 +37,8 @@
       <h2><a href="${esc(query(code))}">${esc(name)}</a></h2>
       <p>${[ward,b,district(d),pin].filter(Boolean).map(esc).join(' · ')}</p>
       <p class="meta">${types[m]} · कक्षा ${from} से ${to}</p>
-      <div class="links"><a class="button" href="${host}/?view=photos&amp;school=${campus}">फोटो देखें / जोड़ें</a>
+      <div class="links"><a class="button" href="index.html#school/${campus}">पूरी रिपोर्ट कार्ड देखें →</a>
+      <a href="${host}/?view=photos&amp;school=${campus}">फोटो देखें / जोड़ें</a>
       ${single?`<a href="${host}/?school=${campus}">रेटिंग और रिकॉर्ड</a>
       <a href="${host}/?view=submit&amp;school=${campus}">रिकॉर्ड जोड़ें</a>
       <a href="${host}/?view=helper&amp;school=${campus}">School Helper</a>

@@ -19,7 +19,11 @@ window.HomeView = (function () {
 
       if (f.management && f.management !== 'All') {
         if (f.management === 'Other') {
-          const core = ['DOE Unaided', 'Government', 'MCD', 'MCD Unaided', 'DOE Unaided Under RTE', 'Aided', 'KVS', 'NDMC', 'CBSE SARAS (DoE ID Unmatched)', 'CBSE SARAS (MP)'];
+          const core = [
+            'DOE Unaided', 'Government', 'MCD', 'MCD Unaided', 'DOE Unaided Under RTE',
+            'Aided', 'KVS', 'NDMC', 'CBSE SARAS (DoE ID Unmatched)',
+            'CBSE SARAS (MP)', 'MP Private Unaided', 'MP Private Unaided Madrasa', 'MP Govt Aided (State Label)*'
+          ];
           if (core.includes(s.management)) return false;
         } else if (s.management !== f.management) {
           return false;
@@ -143,12 +147,12 @@ window.HomeView = (function () {
           <!-- Key IDs -->
           <div class="mt-3 grid grid-cols-2 gap-2 text-[11px] bg-slate-50 rounded-xl p-2.5 border border-slate-100">
             <div>
-              <div class="text-slate-400 font-medium">${school.isSarasOnly ? 'CBSE Aff. / Code' : 'School ID / Zone'}</div>
-              <div class="font-mono font-semibold text-slate-700 truncate">${school.isSarasOnly ? `${esc(school.affiliationCode)} • ${esc(school.cbseSchoolCode || '—')}` : `${esc(school.schoolId)} • Z-${esc(school.zone || '—')}`}</div>
+              <div class="text-slate-400 font-medium">${school.isMpUdise ? 'UDISE+ Code' : school.isSarasOnly ? 'CBSE Aff. / Code' : 'School ID / Zone'}</div>
+              <div class="font-mono font-semibold text-slate-700 truncate">${school.isMpUdise ? esc(school.udiseCode) : school.isSarasOnly ? `${esc(school.affiliationCode)} • ${esc(school.cbseSchoolCode || '—')}` : `${esc(school.schoolId)} • Z-${esc(school.zone || '—')}`}</div>
             </div>
             <div>
-              <div class="text-slate-400 font-medium">${school.sarasListed && !school.isSarasOnly ? 'SARAS Code / Head' : school.isSarasOnly ? 'Head / Principal' : 'UDISE+ Code'}</div>
-              <div class="font-semibold ${!school.sarasListed && school.udiseCheck === 'Missing' ? 'text-amber-700 font-mono' : 'text-slate-700'} ${school.sarasListed ? '' : 'font-mono'} truncate" title="${esc(school.principal || school.udiseCode)}">${school.sarasListed && !school.isSarasOnly ? `${esc(school.cbseSchoolCode || '—')}${school.principal ? ` • ${esc(school.principal)}` : ''}` : school.isSarasOnly ? esc(school.principal || 'Not Listed') : esc(school.udiseCode)}</div>
+              <div class="text-slate-400 font-medium">${school.isMpUdise ? 'Block / Classes' : school.sarasListed && !school.isSarasOnly ? 'SARAS Code / Head' : school.isSarasOnly ? 'Head / Principal' : 'UDISE+ Code'}</div>
+              <div class="font-semibold ${!school.sarasListed && school.udiseCheck === 'Missing' ? 'text-amber-700 font-mono' : 'text-slate-700'} ${school.sarasListed || school.isMpUdise ? '' : 'font-mono'} truncate" title="${esc(school.isMpUdise ? `${school.block || ''} · Classes ${school.firstClass}–${school.lastClass}` : (school.principal || school.udiseCode))}">${school.isMpUdise ? `${esc(school.block || school.district)} • ${school.firstClass}–${school.lastClass}` : school.sarasListed && !school.isSarasOnly ? `${esc(school.cbseSchoolCode || '—')}${school.principal ? ` • ${esc(school.principal)}` : ''}` : school.isSarasOnly ? esc(school.principal || 'Not Listed') : esc(school.udiseCode)}</div>
             </div>
           </div>
 
@@ -203,19 +207,18 @@ window.HomeView = (function () {
     if (q.length < 2) return '';
     const schools = window.Store.getSchools();
     const matches = window.Directory.search(schools, q, { limit: 7 });
-    const mpLink=`<a class="block text-sm text-emerald-800 p-3 bg-emerald-50 font-bold" href="${mpPath(q)}">MP Private Schools · Search “${esc(query)}” →</a>`;
     if (!matches.length) {
-      return mpLink + `<div class="p-4 text-sm text-slate-500 text-center">No instant matches for “${esc(query)}”. Press Enter to search all ${schools.length.toLocaleString('en-IN')} schools.</div>`;
+      return `<div class="p-4 text-sm text-slate-500 text-center">No instant matches for “${esc(query)}”. Press Enter to search all ${schools.length.toLocaleString('en-IN')} schools.</div>`;
     }
-    return mpLink + matches.map((s) => `
+    return matches.map((s) => `
       <button type="button" data-action="open-school" data-id="${esc(s.id)}" class="w-full px-4 py-3 text-left hover:bg-navy-50/70 transition-colors flex items-center justify-between gap-3 border-b border-slate-100 last:border-0">
         <div class="min-w-0">
           <div class="font-semibold text-sm text-navy-900 truncate">${esc(s.name)}</div>
-          <div class="text-xs text-slate-500 truncate">${esc(s.stateCode || 'IN')} • ID: ${esc(s.schoolId)} • ${esc(s.district)}${s.zone ? ` (Z-${esc(s.zone)})` : ''} • ${esc(s.management)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(s.stateCode || 'IN')} • ${s.isMpUdise ? `UDISE+: ${esc(s.udiseCode)}` : `ID: ${esc(s.schoolId)}`} • ${esc(s.district)}${s.zone ? ` (Z-${esc(s.zone)})` : s.block ? ` (${esc(s.block)})` : ''} • ${esc(s.management)}</div>
         </div>
         <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${esc(s.board === 'CBSE' ? s.boardRaw : s.levelLabel)}</span>
       </button>
-    `).join('');
+    `).join('') + `<a class="block text-[11px] text-emerald-800 px-4 py-2 bg-emerald-50/80 border-t border-emerald-100 font-semibold hover:bg-emerald-50" href="${mpPath(q)}">MP block filter / CSV export for “${esc(query)}” →</a>`;
   }
 
   function openStatesModal() {
@@ -265,15 +268,37 @@ window.HomeView = (function () {
     const meta = window.Store.getMeta();
     const cbse = meta.cbse;
     const mp = meta.mp;
+    const mpUdise = meta.mpUdise;
     const html = `
       <div class="p-6 sm:p-7 space-y-5">
         <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
             <h3 class="font-display font-bold text-lg text-navy-900">Official All-India Directory Sources & Notes</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Delhi DoE (${Number(meta.totalRecords || 0).toLocaleString('en-IN')}) • Delhi CBSE SARAS (${Number(cbse?.totalSarasRecords || 0).toLocaleString('en-IN')})${mp ? ` • MP CBSE SARAS (${Number(mp.totalRecords || 0).toLocaleString('en-IN')} + ${mp.disaffiliatedCount || 0} disaffiliated)` : ''}</p>
+            <p class="text-xs text-slate-500 mt-0.5">Delhi DoE (${Number(meta.totalRecords || 0).toLocaleString('en-IN')}) • Delhi CBSE SARAS (${Number(cbse?.totalSarasRecords || 0).toLocaleString('en-IN')})${mp ? ` • MP CBSE SARAS (${Number(mp.totalRecords || 0).toLocaleString('en-IN')} + ${mp.disaffiliatedCount || 0} disaffiliated)` : ''}${mpUdise ? ` • MP UDISE+ (${Number(mpUdise.totalRecords || 0).toLocaleString('en-IN')})` : ''}</p>
           </div>
           <button type="button" data-close-modal class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
+
+        ${mpUdise ? `
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-2.5 text-xs text-emerald-950">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold flex items-center gap-1.5 text-sm"><i data-lucide="database" class="w-4 h-4 text-emerald-700"></i> ${esc(mpUdise.title)} (${esc(mpUdise.license || 'ODbL 1.0')})</div>
+              <a href="${esc(mpUdise.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="font-bold text-navy-800 hover:underline">Open Dataset Source</a>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="bg-white rounded-lg p-2 border border-emerald-100"><div class="font-extrabold text-base text-navy-900">${Number(mpUdise.totalRecords).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Total MP UDISE+</div></div>
+              <div class="bg-white rounded-lg p-2 border border-emerald-100"><div class="font-extrabold text-base text-emerald-700">${Number(mpUdise.privateUnaided).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Private Unaided</div></div>
+              <div class="bg-white rounded-lg p-2 border border-emerald-100"><div class="font-extrabold text-base text-sky-700">${Number(mpUdise.privateMadrasa).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Private Madrasas</div></div>
+              <div class="bg-white rounded-lg p-2 border border-emerald-100"><div class="font-extrabold text-base text-amber-700">${Number(mpUdise.govtAidedStateLabel).toLocaleString('en-IN')}</div><div class="text-[10px] text-slate-500">Govt Aided*</div></div>
+            </div>
+            <ul class="list-disc pl-5 space-y-1 text-[11px] text-emerald-900">
+              ${(mpUdise.notes || []).map((n) => `<li>${esc(n)}</li>`).join('')}
+            </ul>
+            <div class="flex flex-wrap gap-3 pt-1 text-[11px]">
+              <a href="${mpPath()}" class="font-semibold text-navy-800 underline">MP Block Filter & CSV Export Tool →</a>
+            </div>
+          </div>
+        ` : ''}
 
         ${mp ? `
           <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4 space-y-2.5 text-xs text-sky-950">
@@ -396,7 +421,7 @@ window.HomeView = (function () {
                 ALL-INDIA PORTAL
               </span>
               <p class="text-amber-950 font-medium truncate">
-                <strong>${allSchools.length.toLocaleString('en-IN')} schools live</strong> across ${sc.liveCount} / ${sc.totalStatesAndUTs} States & UTs (<strong>Delhi:</strong> ${dlCount.toLocaleString('en-IN')}, <strong>MP CBSE:</strong> ${mpCount.toLocaleString('en-IN')}). “Unverified” ≠ safe or flagged.
+                <strong>${allSchools.length.toLocaleString('en-IN')} schools live</strong> across ${sc.liveCount} / ${sc.totalStatesAndUTs} States & UTs (<strong>Delhi:</strong> ${dlCount.toLocaleString('en-IN')}, <strong>MP:</strong> ${mpCount.toLocaleString('en-IN')}). “Unverified” ≠ safe or flagged.
               </p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
@@ -428,21 +453,20 @@ window.HomeView = (function () {
                 ${window.t('hero.title')}
               </h1>
               <p class="mt-3.5 text-sm sm:text-base text-slate-200/90 leading-relaxed max-w-2xl mx-auto">
-                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official school records across <strong>Delhi (${dlCount.toLocaleString('en-IN')})</strong> & <strong>MP CBSE (${mpCount.toLocaleString('en-IN')})</strong> by Name, State, District, Affiliation No., DoE ID, UDISE+, Principal, or Pincode.
+                Search <strong>${allSchools.length.toLocaleString('en-IN')}</strong> official school records across <strong>Delhi (${dlCount.toLocaleString('en-IN')})</strong> & <strong>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</strong> by Name, State, District, Block, Affiliation No., DoE ID, UDISE+, Principal, or Pincode.
               </p>
 
               <!-- State Quick Switcher Pills -->
               <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" data-select-state="All" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${!f.state || f.state === 'All' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
-                  Delhi + MP CBSE (${allSchools.length.toLocaleString('en-IN')})
+                  All Live (${allSchools.length.toLocaleString('en-IN')})
                 </button>
                 <button type="button" data-select-state="DL" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'DL' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
                   NCT of Delhi (${dlCount.toLocaleString('en-IN')})
                 </button>
                 <button type="button" data-select-state="MP" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'MP' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
-                  MP CBSE (${mpCount.toLocaleString('en-IN')})
+                  Madhya Pradesh (${mpCount.toLocaleString('en-IN')})
                 </button>
-                <a class="px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-950 hover:bg-white" href="${mpPath()}">${state.lang==='hi'?'मध्य प्रदेश के निजी स्कूल':'MP Private Schools'} (28,583) →</a>
                 <button type="button" data-action="open-states" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border border-dashed border-white/35 bg-white/5 hover:bg-white/15 text-emerald-200">
                   + Other States (34 Planned)
                 </button>
@@ -508,18 +532,18 @@ window.HomeView = (function () {
 
         <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
           <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-            <div><h2 class="font-display font-bold text-lg text-navy-900">${state.lang==='hi'?'मध्य प्रदेश के निजी स्कूल':'MP Private Schools'}</h2>
-            <p class="text-sm text-slate-600 mt-1">UDISE+ 2026–27 · 28,583 ${state.lang==='hi'?'निजी स्कूल · 55 ज़िले · कक्षा 1 से 12':'private schools · 55 districts · Classes 1–12'}</p></div>
-            <div class="flex items-center gap-4 flex-wrap text-sm font-bold">
-            <a class="text-emerald-800 underline" href="${window.Community.origin}/?view=photos">${state.lang==='hi'?'स्कूल की फोटो जोड़ें':'Upload school photo'}</a>
-            <a class="bg-navy-900 rounded-xl text-white px-4 py-3" href="${mpPath()}">${state.lang==='hi'?'निजी स्कूल खोजें':'Browse private schools'} →</a></div>
+            <div><h2 class="font-display font-bold text-lg text-navy-900">${state.lang==='hi'?'मध्य प्रदेश के सभी स्कूल (अब मुख्य खोज में शामिल!)':'All Madhya Pradesh Schools — Now in Main Search'}</h2>
+            <p class="text-sm text-slate-600 mt-1">UDISE+ 2026–27 (27,801 ${state.lang==='hi'?'निजी':'private'} + 782 ${state.lang==='hi'?'मदरसे':'madrasas'} + 489 ${state.lang==='hi'?'अनुदानित*':'aided*'}) + 1,766 CBSE SARAS = <strong>${mpCount.toLocaleString('en-IN')}</strong> ${state.lang==='hi'?'रिकॉर्ड · पूरा रिपोर्ट कार्ड उपलब्ध':'records · full Report Card for every school'}</p></div>
+            <div class="flex items-center gap-3 flex-wrap text-sm font-bold">
+              <button type="button" data-select-state="MP" class="bg-emerald-600 hover:bg-emerald-700 rounded-xl text-white px-4 py-2.5">${state.lang==='hi'?'MP के सभी स्कूल देखें':'Browse all MP schools'} (${mpCount.toLocaleString('en-IN')})</button>
+              <a class="border border-slate-300 hover:bg-slate-50 rounded-xl text-navy-900 px-4 py-2.5" href="${mpPath(state.searchQuery)}">${state.lang==='hi'?'CSV डाउनलोड / ब्लॉक फ़िल्टर':'CSV Export / Block Filter'} →</a>
+            </div>
           </div>
         </section>
         ${window.Community.newsPanel()}
 
         <!-- Registry Filters & Results -->
         <section id="registry-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9">
-          ${f.state==='MP'||(state.searchQuery&&f.state!=='DL')?`<a class="block mb-4 font-bold text-emerald-800 underline" href="${mpPath(state.searchQuery)}">${state.lang==='hi'?'मध्य प्रदेश के 28,583 निजी स्कूलों में भी खोजें':'Search the 28,583 MP private school records'} ${esc(state.searchQuery)} →</a>`:''}
           <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5 mb-7 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
               <div class="flex items-center gap-2">
@@ -532,7 +556,7 @@ window.HomeView = (function () {
                   <select id="state-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-navy-900 focus:border-navy-600 focus:outline-none">
                     <option value="All" ${!f.state || f.state === 'All' ? 'selected' : ''}>All Live States (${allSchools.length.toLocaleString('en-IN')})</option>
                     <option value="DL" ${f.state === 'DL' ? 'selected' : ''}>NCT of Delhi (${dlCount.toLocaleString('en-IN')})</option>
-                    <option value="MP" ${f.state === 'MP' ? 'selected' : ''}>MP CBSE (${mpCount.toLocaleString('en-IN')})</option>
+                    <option value="MP" ${f.state === 'MP' ? 'selected' : ''}>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</option>
                   </select>
                 </div>
                 <div class="flex items-center gap-2 text-xs">
@@ -547,7 +571,7 @@ window.HomeView = (function () {
                   <select id="sort-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-navy-600 focus:outline-none">
                     <option value="cbseFirst" ${state.sortBy === 'cbseFirst' ? 'selected' : ''}>CBSE Matched First</option>
                     <option value="name" ${state.sortBy === 'name' ? 'selected' : ''}>Name (A–Z)</option>
-                    <option value="schoolId" ${state.sortBy === 'schoolId' ? 'selected' : ''}>DoE School ID</option>
+                    <option value="schoolId" ${state.sortBy === 'schoolId' ? 'selected' : ''}>School ID / UDISE+</option>
                     <option value="rating" ${state.sortBy === 'rating' ? 'selected' : ''}>${window.t(window.Ratings.shared ? 'rating.sort' : 'rating.mySort')}</option>
                     <option value="trust" ${state.sortBy === 'trust' ? 'selected' : ''}>Verified Trust First</option>
                     <option value="flagged" ${state.sortBy === 'flagged' ? 'selected' : ''}>Alerts First</option>
@@ -557,23 +581,43 @@ window.HomeView = (function () {
               </div>
             </div>
 
-            <!-- Management List Chips -->
+            <!-- State-Aware Management List Chips -->
             <div>
-              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Management List</div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Management List${f.state === 'MP' ? ' — Madhya Pradesh' : f.state === 'DL' ? ' — NCT of Delhi' : ' — All Live States'}</div>
               <div class="flex flex-wrap gap-1.5">
-                ${renderChip('management', 'All', `All (${allSchools.length.toLocaleString('en-IN')})`, f.management)}
-                ${renderChip('management', 'DOE Unaided', `DOE Unaided (${doeUnaided.toLocaleString('en-IN')})`, f.management)}
-                ${renderChip('management', 'Government', `Government (${govtCount.toLocaleString('en-IN')})`, f.management)}
-                ${renderChip('management', 'MCD', 'MCD (1,713)', f.management)}
-                ${renderChip('management', 'MCD Unaided', 'MCD Unaided (976)', f.management)}
-                ${renderChip('management', 'DOE Unaided Under RTE', 'DOE Unaided RTE (506)', f.management)}
-                ${renderChip('management', 'Aided', 'Aided (214)', f.management)}
-                ${renderChip('management', 'KVS', 'KVS (46)', f.management)}
-                ${renderChip('management', 'NDMC', 'NDMC (43)', f.management)}
-                ${renderChip('management', 'CBSE SARAS (MP)', `MP CBSE (${mpCount.toLocaleString('en-IN')})`, f.management)}
-                ${renderChip('management', 'CBSE SARAS (DoE ID Unmatched)', `DL SARAS Only`, f.management)}
-                ${renderChip('management', 'Other', 'Other Lists', f.management)}
+                ${f.state === 'MP' ? `
+                  ${renderChip('management', 'All', `All MP (${mpCount.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'MP Private Unaided', `Private Unaided (27,801)`, f.management)}
+                  ${renderChip('management', 'CBSE SARAS (MP)', `MP CBSE SARAS (1,766)`, f.management)}
+                  ${renderChip('management', 'MP Private Unaided Madrasa', `Private Madrasa (782)`, f.management)}
+                  ${renderChip('management', 'MP Govt Aided (State Label)*', `Govt Aided* (489)`, f.management)}
+                ` : f.state === 'DL' ? `
+                  ${renderChip('management', 'All', `All Delhi (${dlCount.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'DOE Unaided', `DOE Unaided (${doeUnaided.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'Government', `Government (${govtCount.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'MCD', 'MCD (1,713)', f.management)}
+                  ${renderChip('management', 'MCD Unaided', 'MCD Unaided (976)', f.management)}
+                  ${renderChip('management', 'DOE Unaided Under RTE', 'DOE Unaided RTE (506)', f.management)}
+                  ${renderChip('management', 'Aided', 'Aided (214)', f.management)}
+                  ${renderChip('management', 'KVS', 'KVS (46)', f.management)}
+                  ${renderChip('management', 'NDMC', 'NDMC (43)', f.management)}
+                  ${renderChip('management', 'CBSE SARAS (DoE ID Unmatched)', 'DL SARAS Only', f.management)}
+                  ${renderChip('management', 'Other', 'Other Lists', f.management)}
+                ` : `
+                  ${renderChip('management', 'All', `All (${allSchools.length.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'MP Private Unaided', `MP Private (27,801)`, f.management)}
+                  ${renderChip('management', 'CBSE SARAS (MP)', `MP CBSE (1,766)`, f.management)}
+                  ${renderChip('management', 'MP Private Unaided Madrasa', `MP Madrasa (782)`, f.management)}
+                  ${renderChip('management', 'MP Govt Aided (State Label)*', `MP Aided* (489)`, f.management)}
+                  ${renderChip('management', 'DOE Unaided', `DL Unaided (${doeUnaided.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'Government', `DL Govt (${govtCount.toLocaleString('en-IN')})`, f.management)}
+                  ${renderChip('management', 'MCD', 'DL MCD (1,713)', f.management)}
+                  ${renderChip('management', 'KVS', 'KVS (46)', f.management)}
+                  ${renderChip('management', 'CBSE SARAS (DoE ID Unmatched)', 'DL SARAS Only', f.management)}
+                  ${renderChip('management', 'Other', 'Other Lists', f.management)}
+                `}
               </div>
+              ${f.state !== 'DL' ? `<p class="text-[11px] text-slate-500 mt-1.5">* MP Management ID 4 carries the state label “Government Aided” and conflicting general label “Other State Govt. Managed” (489 rows kept distinct). Click any MP school card for its full Report Card.</p>` : ''}
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">

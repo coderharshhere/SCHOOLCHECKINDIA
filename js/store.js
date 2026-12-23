@@ -415,6 +415,151 @@ window.Store = (function () {
     };
   }
 
+  /**
+   * Hydrates a Madhya Pradesh UDISE+ 2026-27 record from `js/mp-udise-data.js`:
+   * [0:udise, 1:name, 2:district, 3:block, 4:ward, 5:firstClass, 6:lastClass, 7:mgtId, 8:pincode]
+   * Uses `id = 'udise-' + udise` so ratings, campus photos, news and community records align identically.
+   */
+  function hydrateMpUdiseRow(r) {
+    const code = String(r[0] || '');
+    const name = r[1] || 'Unnamed MP School';
+    const rawDist = String(r[2] || '');
+    const block = String(r[3] || '');
+    const ward = String(r[4] || '');
+    const firstClass = Number(r[5]) || 1;
+    const lastClass = Number(r[6]) || 12;
+    const mgtId = Number(r[7]) || 5;
+    const pincode = String(r[8] || '');
+
+    const distLabel = rawDist === 'HOSHANGABAD' ? 'Narmadapuram / Hoshangabad'
+      : rawDist.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+    const mgtMap = {
+      5: 'MP Private Unaided',
+      97: 'MP Private Unaided Madrasa',
+      4: 'MP Govt Aided (State Label)*'
+    };
+    const mgmt = mgtMap[mgtId] || 'MP Private Unaided';
+
+    const bandLabel = lastClass <= 5 ? 'Primary'
+      : lastClass <= 8 ? 'Upper Primary'
+      : lastClass <= 10 ? 'High School'
+      : 'Higher Secondary';
+
+    // Map full class range cleanly into portal level filter chips
+    const levels = [];
+    if (firstClass <= 5) levels.push('Primary');
+    if (firstClass <= 8 && lastClass >= 6) levels.push('Middle');
+    if (firstClass <= 10 && lastClass >= 9) levels.push('Secondary');
+    if (lastClass >= 11) levels.push('Senior Secondary');
+    if (!levels.length) levels.push(bandLabel);
+
+    const addrParts = [ward, block, distLabel, 'Madhya Pradesh'].filter(Boolean);
+    const displayAddr = addrParts.join(', ') + (pincode ? ` - ${pincode}` : '');
+
+    return {
+      id: `udise-${code}`,
+      schoolId: code,
+      isRealDirectory: true,
+      isSarasOnly: false,
+      isMpUdise: true,
+      sarasListed: false,
+      name,
+      shortName: name.length > 32 ? name.slice(0, 30) + '…' : name,
+      udiseCode: code,
+      udiseCheck: 'Unique',
+      city: block ? block.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase()) : distLabel,
+      state: 'Madhya Pradesh',
+      stateCode: 'MP',
+      district: distLabel,
+      zone: block,
+      block,
+      ward,
+      mcdZone: '',
+      mpManagementId: mgtId,
+      firstClass,
+      lastClass,
+      management: mgmt,
+      area: `${block || distLabel}, ${distLabel}`,
+      pincode,
+      address: displayAddr,
+      origNameAddr: '',
+      splitFlag: '',
+      srcSerial: code,
+      phone: 'Not Listed',
+      gender: 'Not Listed',
+      shift: 'Not Listed',
+      lat: null,
+      lng: null,
+      coordCheck: 'Missing',
+      website: 'Not Listed',
+      websiteUrl: '',
+      principal: '',
+      established: '—',
+      board: 'Unverified',
+      boardRaw: 'Unverified (Check MPBSE / CBSE)',
+      affiliationCode: 'Unverified',
+      cbseSchoolCode: '',
+      sarasName: '',
+      sarasDistrict: '',
+      sarasLevel: '',
+      sarasAddress: '',
+      sarasSno: '',
+      sarasUrl: '',
+      cbseMatchType: '',
+      recognition: {
+        status: 'Listed (Expiry Unverified)',
+        registrationNumber: `UDISE+: ${code}`,
+        validUntil: '',
+        educationAct: 'MP RTE / State Education Portal (Verify Recognition Separately)',
+        authority: mgtId === 4
+          ? 'UDISE+ MP (State Label: Govt Aided; General Label: Other State Govt. Managed)'
+          : 'UDISE+ Know Your School — Madhya Pradesh (State Code 23)',
+        acceptingAdmissionsWithIssue: false
+      },
+      levels,
+      levelLabel: `${bandLabel} (${firstClass}–${lastClass})`,
+      approvedClasses: `Classes ${firstClass} to ${lastClass} (UDISE+ 2026–27)`,
+      advertisedClasses: 'Not Verified',
+      unapprovedClassAlert: false,
+      alertNote: '',
+      legalStatus: 'Unverified',
+      legalCases: [],
+      safety: {
+        pocsoStatus: 'Unverified',
+        pocsoRecords: [],
+        checklist: {
+          cctv: { status: 'Unverified', note: 'Not included in UDISE+ snapshot — verify on campus or school notice board.' },
+          policeVerification: { status: 'Unverified', note: 'Not included in UDISE+ snapshot — verify on campus.' },
+          fireNoc: { status: 'Unverified', note: 'Verify Fire NOC directly with MP municipal/district authorities.' },
+          buildingSafety: { status: 'Unverified', note: 'Not included in UDISE+ snapshot — verify structural stability certificate.' },
+          femaleAttendant: { status: 'Unverified', note: 'Not included in UDISE+ snapshot — verify with school transport desk.' },
+          poshCommittee: { status: 'Unverified', note: 'Not included in UDISE+ snapshot — verify committee notice on campus.' }
+        }
+      },
+      fees: {
+        status: 'Unverified',
+        tuitionAnnual: 0,
+        developmentAnnual: 0,
+        transportAnnual: 0,
+        policyText: 'Unverified',
+        booksUniformPolicy: 'Unverified — confirm open-market book & uniform policy directly with school.',
+        feeRegulationNote: 'No school-level fee structure verified in this directory import.'
+      },
+      academics: {
+        studentTeacherRatio: '—',
+        boardPassRateX: 'Unverified',
+        boardPassRateXII: 'Unverified',
+        avgScoreXII: 'Unverified',
+        totalStudents: 0,
+        totalTeachers: 0
+      },
+      verifiedTips: [],
+      lastVerified: window.MP_UDISE_META?.asOfDate || '2026-09-10',
+      verifiedBy: 'UDISE+ 2026–27 Extract (ODbL 1.0)'
+    };
+  }
+
   function rebuildIndex() {
     const out = [];
     const map = new Map();
@@ -451,6 +596,16 @@ window.Store = (function () {
     const mpRows = window.MP_SARAS_ROWS || [];
     for (let i = 0; i < mpRows.length; i++) {
       const s = hydrateMpSarasRow(mpRows[i]);
+      if (deletedIds.has(s.id)) continue;
+      const finalObj = overridesMap[s.id] ? deepMerge(s, overridesMap[s.id]) : s;
+      out.push(finalObj);
+      map.set(finalObj.id, finalObj);
+    }
+
+    // 5. Madhya Pradesh UDISE+ 2026-27 records (29,072 rows: 27,801 private + 782 madrasa + 489 govt aided)
+    const mpUdiseRows = window.MP_UDISE_ROWS || [];
+    for (let i = 0; i < mpUdiseRows.length; i++) {
+      const s = hydrateMpUdiseRow(mpUdiseRows[i]);
       if (deletedIds.has(s.id)) continue;
       const finalObj = overridesMap[s.id] ? deepMerge(s, overridesMap[s.id]) : s;
       out.push(finalObj);
@@ -553,6 +708,7 @@ window.Store = (function () {
       cbse: window.CBSE_SARAS_META || null,
       records: window.DELHI_RECORDS?.meta || null,
       mp: window.MP_META || null,
+      mpUdise: window.MP_UDISE_META || null,
       mpRegister: window.MP_REGISTER || []
     };
   }
@@ -695,6 +851,11 @@ window.Store = (function () {
     for (let i = 0; i < mpRows.length; i++) {
       const sid = `mp-${mpRows[i][0]}`;
       if (deletedIds.has(sid)) deletedList.push({ id: sid, name: mpRows[i][2] || sid, schoolId: `MP-SARAS-${mpRows[i][0]}`, source: 'MP CBSE SARAS' });
+    }
+    const mpUdise = window.MP_UDISE_ROWS || [];
+    for (let i = 0; i < mpUdise.length; i++) {
+      const sid = `udise-${mpUdise[i][0]}`;
+      if (deletedIds.has(sid)) deletedList.push({ id: sid, name: mpUdise[i][1] || sid, schoolId: String(mpUdise[i][0]), source: 'MP UDISE+' });
     }
     return {
       overrideIds: Object.keys(overridesMap),

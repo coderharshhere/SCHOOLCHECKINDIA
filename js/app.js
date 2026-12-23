@@ -250,6 +250,7 @@ window.APP_STATE = {
     document.getElementById('state-select')?.addEventListener('change', (e) => {
       window.APP_STATE.filters.state = e.target.value;
       window.APP_STATE.filters.district = 'All';
+      window.APP_STATE.filters.management = 'All';
       window.APP_STATE.page = 1;
       render();
     });
@@ -648,7 +649,7 @@ window.APP_STATE = {
         location.assign(window.Community.origin + '/?view=submit&school=' + encodeURIComponent(id));
       } else if (act === 'filter-flagged') {
         window.APP_STATE.searchQuery = '';
-        window.APP_STATE.filters = { board: 'All', status: 'All', safety: 'All', level: 'All' };
+        window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All' };
         window.APP_STATE.sortBy = 'flagged';
         render();
         setTimeout(() => {
@@ -690,6 +691,7 @@ window.APP_STATE = {
     if (statePill) {
       window.APP_STATE.filters.state = statePill.getAttribute('data-select-state') || 'All';
       window.APP_STATE.filters.district = 'All';
+      window.APP_STATE.filters.management = 'All';
       window.APP_STATE.page = 1;
       window.UI.closeModal();
       render();
