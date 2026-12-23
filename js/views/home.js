@@ -396,7 +396,7 @@ window.HomeView = (function () {
                 ALL-INDIA PORTAL
               </span>
               <p class="text-amber-950 font-medium truncate">
-                <strong>${allSchools.length.toLocaleString('en-IN')} schools live</strong> across ${sc.liveCount} / ${sc.totalStatesAndUTs} States & UTs (<strong>Delhi:</strong> ${dlCount.toLocaleString('en-IN')}, <strong>MP:</strong> ${mpCount.toLocaleString('en-IN')}). “Unverified” ≠ safe or flagged.
+                <strong>${allSchools.length.toLocaleString('en-IN')} schools live</strong> across ${sc.liveCount} / ${sc.totalStatesAndUTs} States & UTs (<strong>Delhi:</strong> ${dlCount.toLocaleString('en-IN')}, <strong>MP CBSE:</strong> ${mpCount.toLocaleString('en-IN')}). “Unverified” ≠ safe or flagged.
               </p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
@@ -434,7 +434,7 @@ window.HomeView = (function () {
               <!-- State Quick Switcher Pills -->
               <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
                 <button type="button" data-select-state="All" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${!f.state || f.state === 'All' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
-                  All India (${allSchools.length.toLocaleString('en-IN')})
+                  Delhi + MP CBSE (${allSchools.length.toLocaleString('en-IN')})
                 </button>
                 <button type="button" data-select-state="DL" class="px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${f.state === 'DL' ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm' : 'bg-white/10 text-slate-200 border-white/20 hover:bg-white/20'}">
                   NCT of Delhi (${dlCount.toLocaleString('en-IN')})
@@ -532,7 +532,7 @@ window.HomeView = (function () {
                   <select id="state-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-navy-900 focus:border-navy-600 focus:outline-none">
                     <option value="All" ${!f.state || f.state === 'All' ? 'selected' : ''}>All Live States (${allSchools.length.toLocaleString('en-IN')})</option>
                     <option value="DL" ${f.state === 'DL' ? 'selected' : ''}>NCT of Delhi (${dlCount.toLocaleString('en-IN')})</option>
-                    <option value="MP" ${f.state === 'MP' ? 'selected' : ''}>Madhya Pradesh (${mpCount.toLocaleString('en-IN')})</option>
+                    <option value="MP" ${f.state === 'MP' ? 'selected' : ''}>MP CBSE (${mpCount.toLocaleString('en-IN')})</option>
                   </select>
                 </div>
                 <div class="flex items-center gap-2 text-xs">

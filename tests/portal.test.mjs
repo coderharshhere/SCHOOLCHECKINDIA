@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 
-const files = [...readFileSync('index.html', 'utf8').matchAll(/<script src="(js\/[^"]+)"/g)]
+const files = [...readFileSync('index.html', 'utf8').matchAll(/<script src="(js\/[^"?]+)(?:\?[^"]*)?"/g)]
   .map(([,file]) => [file, readFileSync(file, 'utf8')]);
 
 async function load({ entries = [], shared = false, fetch } = {}) {
@@ -44,6 +44,9 @@ test('static portal boots, searches and renders every profile and record tab in 
   const state = w.APP_STATE;
   assert.match(root.innerHTML, /9,612/);
   assert.match(root.innerHTML, /Latest News/);
+  assert.match(root.innerHTML, /MP Private Schools/);
+  assert.match(root.innerHTML, /mp\.html/);
+  assert.match(root.innerHTML, /28,583/);
   assert.match(root.innerHTML, /chatgpt\.site\/news"/);
   assert.equal(w.Store.getStateCounts().byCode.DL, 7846);
   assert.equal(w.Store.getStateCounts().byCode.MP, 1766);
@@ -64,6 +67,7 @@ test('static portal boots, searches and renders every profile and record tab in 
     for (const profileTab of ['overview','recognition','legal','safety','fees','tips']) {
       const html = w.ProfileView.render(id, { ...state, profileTab });
       assert.match(html, /id="rating-form"/);
+      assert.match(html, /view=photos&amp;school=dl-1001153/);
       assert.match(html, /\/news\?school=dl-1001153/);
       assert.match(html, lang === 'en' ? /News about this school/ : /इस स्कूल से जुड़ी खबरें/);
       assert.equal(html.match(/type="radio"/g).length, 5);

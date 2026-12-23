@@ -8,7 +8,7 @@ assets['/news.js']=read('news.js');
 assets['/news.css']=read('news.css');
 const html=read(root+'index.html').replace(/<link rel="preconnect"[\s\S]+?(?=<link rel="stylesheet" href="css\/styles.css")/,'<link rel="stylesheet" href="/editor.css">\n  ');
 assets['/directory']=html;
-for(const [,path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) assets['/'+path]=read(root+path);
+for(const [,path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))(?:\?[^"]*)?"/g)) assets['/'+path]=read(root+path);
 const window={};
 for(const file of ['states-config','delhi-data','cbse-data','delhi-records','mp-data','directory','store']){
   vm.runInNewContext(assets['/js/'+file+'.js'],{window},{filename:file});

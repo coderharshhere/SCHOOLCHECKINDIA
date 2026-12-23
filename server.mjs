@@ -26,7 +26,7 @@ for (const path of ['mp.html','js/mp.js','css/mp.css',...Array.from({length:6},(
   assets.set('/'+path,read(path));
 }
 assets.set('/google3f4eb8856839a5d4.html', read('google3f4eb8856839a5d4.html'));
-for (const [, path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))"/g)) {
+for (const [, path] of html.matchAll(/(?:src|href)="((?:js|css)\/[\w./-]+\.(?:js|css))(?:\?[^"]*)?"/g)) {
   assets.set('/' + path, read(path));
 }
 
