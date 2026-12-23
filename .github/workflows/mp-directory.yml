@@ -1,0 +1,25 @@
+name: Prepare MP school directory
+on:
+  push:
+    branches: [data/mp-private-udise-2026]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Extract Madhya Pradesh public fields
+        run: |
+          curl -fLsS --retry 2 'https://github.com/DavidChristopherNelson/india-school-coordinates/releases/download/v1.0/schools_india_with_coords.csv.gz' -o "$RUNNER_TEMP/udise.csv.gz"
+          python3 scripts/extract_mp.py "$RUNNER_TEMP/udise.csv.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mp-school-directory
+          path: mp-schools.json
+          retention-days: 2
+          if-no-files-found: error
