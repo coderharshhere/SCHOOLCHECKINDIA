@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Build state-wise private school directory from the UDISE+ KYS v1.0 extract.
+Source compilation and derived database: ODbL 1.0. Do not infer legal/safety/board status.
+Usage: python scripts/build_india_private.py schools_india_with_coords.csv.gz
+"""
+import csv, gzip, json, re, sys
+from pathlib import Path
+from collections import defaultdict, Counter
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "data" / "india-private"
+SOURCE = "https://github.com/DavidChristopherNelson/india-school-coordinates/releases/tag/v1.0"
+STATES = dict(zip("01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 26 27 28 29 30 31 32 33 34 35 36 37".split(), "JK HP PB CH UK HR DL RJ UP BR SK AR NL MN MZ TR ML AS WB JH OD CG MP GJ DN MH AP KA GA LD KL TN PY AN TG LA".split()))
+def clean(v):
+    return " ".join(str(v or "").split())
+def coord(v, lo, hi):
+    try:
+        x=float(v)
+        return round(x,6) if lo <= x <= hi and x != 0 else None
+    except (TypeError, ValueError):
+        return None
+def dump(p,obj):
+    p.write_text(json.dumps(obj, ensure_ascii=False, separators=(",",":"))+"\n",encoding="utf-8")
+def main():
+    p=Path(sys.argv[1])
+    rows=defaultdict(list)
+    seen=set()
+    observed=set()
+    management=Counter()
+    total=0
+    with (gzip.open(p,"rt",encoding="utf-8-sig",newline="") if p.suffix==".gz" else p.open(encoding="utf-8-sig",newline="")) as f:
+        reader=csv.DictReader(f)
+        required={"udise_code","school_name","state_code","district","management","status"}
+        if not required.issubset(reader.fieldnames or []):
+            raise ValueError("Unexpected input schema")
+        for r in reader:
+            total+=1
+            state=STATES.get(clean(r["state_code"]).zfill(2))
+            if not state: continue
+            observed.add(state)
+            mg=clean(r["management"])
+            # Explicit private management labels, including private madrasas and aided
+            # schools whose source labels identify them as privately managed.
+            if not re.search(r"\bprivate\b|\bunaided\b|\b(?:government|govt\.?)[ -]aided\b",mg,re.I): continue
+            if clean(r["status"]).lower()!="operational": continue
+            code=clean(r["udise_code"])
+            name=clean(r["school_name"])
+            if not re.fullmatch(r"\d{11}",code) or not name: continue
+            if code in seen: continue
+            seen.add(code)
+            management[mg]+=1
+            rows[state].append([code,name,clean(r["district"]),clean(r.get("block")),clean(r.get("village_or_ward")),clean(r.get("classFrm")),clean(r.get("classTo")),mg,clean(r.get("pincode")),clean(r.get("address")),coord(r.get("latitude"),6,38),coord(r.get("longitude"),68,98)])
+    if total < 1000000 or len(seen)<250000 or set(STATES.values())-observed:
+        raise ValueError(f"Incomplete source: {total} rows, {len(seen)} selected, missing states {set(STATES.values())-observed}")
+    OUT.mkdir(parents=True,exist_ok=True)
+    for state in STATES.values():
+        dump(OUT/(state+".json"), sorted(rows[state],key=lambda r:(r[2],r[1],r[0])))
+    dump(OUT/"manifest.json",{"source":SOURCE,"originalSource":"https://kys.udiseplus.gov.in/","license":"ODbL 1.0","licenseUrl":"https://opendatacommons.org/licenses/odbl/1-0/","snapshot":"2026-09-10","session":"2026-27","total":len(seen),"counts":{s:len(rows[s]) for s in STATES.values()},"managementCounts":dict(management),"columns":["udise","name","district","block","ward","classFrom","classTo","management","pincode","address","latitude","longitude"],"note":"Operational schools selected by source management labels; government-aided labels retained separately. Directory listing is not a verification of current recognition, affiliation, fees or safety. Coordinates may be historical."})
+    print("Imported",len(seen),"unique directory records across",len(observed),"states/UTs",dict(management))
+if __name__=="__main__": main()
