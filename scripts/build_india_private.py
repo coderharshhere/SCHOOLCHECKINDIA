@@ -26,6 +26,9 @@ def main():
     seen=set()
     observed=set()
     management=Counter()
+    unknown=Counter()
+    state_codes=Counter()
+    all_management=Counter()
     total=0
     with (gzip.open(p,"rt",encoding="utf-8-sig",newline="") if p.suffix==".gz" else p.open(encoding="utf-8-sig",newline="")) as f:
         reader=csv.DictReader(f)
@@ -34,10 +37,18 @@ def main():
             raise ValueError("Unexpected input schema")
         for r in reader:
             total+=1
-            state=STATES.get(clean(r["state_code"]).zfill(2))
-            if not state: continue
+            raw_code=clean(r["state_code"]).zfill(2)
+            raw_name=clean(r.get("state"))
+            # The two former UTs are now one. Use the source name to identify
+            # the merged UT even when its UDISE code differs between sessions.
+            state="DN" if re.search(r"dadra|daman|diu",raw_name,re.I) else STATES.get(raw_code)
+            state_codes[(raw_code,raw_name)]+=1
+            if not state:
+                unknown[(raw_code,raw_name)]+=1
+                continue
             observed.add(state)
             mg=clean(r["management"])
+            all_management[mg]+=1
             # Explicit private management labels, including private madrasas and aided
             # schools whose source labels identify them as privately managed.
             if not re.search(r"\bprivate\b|\bunaided\b|\b(?:government|govt\.?)[ -]aided\b",mg,re.I): continue
@@ -49,11 +60,14 @@ def main():
             seen.add(code)
             management[mg]+=1
             rows[state].append([code,name,clean(r["district"]),clean(r.get("block")),clean(r.get("village_or_ward")),clean(r.get("classFrm")),clean(r.get("classTo")),mg,clean(r.get("pincode")),clean(r.get("address")),coord(r.get("latitude"),6,38),coord(r.get("longitude"),68,98)])
-    if total < 1000000 or len(seen)<250000 or set(STATES.values())-observed:
+    print("Source state codes:",dict(state_codes),flush=True)
+    print("Source management labels:",dict(all_management),flush=True)
+    print("Unmapped states:",dict(unknown),flush=True)
+    if total < 1000000 or len(seen)<250000 or set(STATES.values())-observed or unknown:
         raise ValueError(f"Incomplete source: {total} rows, {len(seen)} selected, missing states {set(STATES.values())-observed}")
     OUT.mkdir(parents=True,exist_ok=True)
     for state in STATES.values():
         dump(OUT/(state+".json"), sorted(rows[state],key=lambda r:(r[2],r[1],r[0])))
-    dump(OUT/"manifest.json",{"source":SOURCE,"originalSource":"https://kys.udiseplus.gov.in/","license":"ODbL 1.0","licenseUrl":"https://opendatacommons.org/licenses/odbl/1-0/","snapshot":"2026-09-10","session":"2026-27","total":len(seen),"counts":{s:len(rows[s]) for s in STATES.values()},"managementCounts":dict(management),"columns":["udise","name","district","block","ward","classFrom","classTo","management","pincode","address","latitude","longitude"],"note":"Operational schools selected by source management labels; government-aided labels retained separately. Directory listing is not a verification of current recognition, affiliation, fees or safety. Coordinates may be historical."})
+    dump(OUT/"manifest.json",{"source":SOURCE,"originalSource":"https://kys.udiseplus.gov.in/","license":"ODbL 1.0","licenseUrl":"https://opendatacommons.org/licenses/odbl/1-0/","snapshot":"2026-09-03 to 2026-09-09","session":"2026-27","total":len(seen),"counts":{s:len(rows[s]) for s in STATES.values()},"managementCounts":dict(management),"columns":["udise","name","district","block","ward","classFrom","classTo","management","pincode","address","latitude","longitude"],"note":"Operational schools selected by source management labels; government-aided labels retained separately. Directory listing is not a verification of current recognition, affiliation, fees or safety. Coordinates may be historical."})
     print("Imported",len(seen),"unique directory records across",len(observed),"states/UTs",dict(management))
 if __name__=="__main__": main()
