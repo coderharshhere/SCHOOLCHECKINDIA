@@ -20,7 +20,7 @@ jobs:
         run: curl --fail --location --retry 3 --max-time 600 --output "$RUNNER_TEMP/schools.csv.gz" https://github.com/DavidChristopherNelson/india-school-coordinates/releases/download/v1.0/schools_india_with_coords.csv.gz
       - name: Verify source checksum
         run: echo '2b9bf4940da8f1a376c8a01f6f3c697ee0acb386eec24af6c9a90e07bea2b6fc  '"$RUNNER_TEMP/schools.csv.gz" | sha256sum --check
-      - name: Build validated state files
+      - name: Build all 36 validated state files
         run: python3 scripts/build_india_private.py "$RUNNER_TEMP/schools.csv.gz"
       - name: Publish state datasets
         run: |
@@ -28,5 +28,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/india-private
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Publish nationwide UDISE+ private school snapshot"
+          git commit -m "Publish 36-state UDISE+ private and aided school directory"
           git push origin HEAD:main
