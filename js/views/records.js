@@ -1,5 +1,5 @@
 /**
- * SchoolCheck India — Delhi Public Records & Orders View (Reviewed 20 Dec 2026)
+ * SchoolCheck India — Delhi Public Records & Orders View (Reviewed 26 Dec 2026)
  * ---------------------------------------------------------------------------
  * Displays all 8 official sheets from the 20 Dec 2026 Delhi records review:
  *   1. Summary (exact counts + 4 critical disclosures)
@@ -430,14 +430,15 @@ window.RecordsView = (function () {
     if (!data) {
       return `<div class="max-w-3xl mx-auto p-12 text-center text-slate-500">Public records dataset not loaded.</div>`;
     }
-    const tab = state.recordsTab || 'summary';
+    const tab = state.recordsTab || 'national';
     const c = data.meta.counts;
     const tabs = [
-      ['summary', 'Summary', 'layout-dashboard'],
+      ['national', 'All India Records', 'globe'],
+      ['summary', 'Delhi Summary', 'layout-dashboard'],
       ['fee-orders', `Fee Orders (${c.feeOrdersTotal})`, 'indian-rupee'],
       ['proceedings', `Court Orders (${c.proceedings})`, 'gavel'],
       ['cbse-history', `CBSE History (${c.cbseHistory})`, 'history'],
-      ['register', `Disaffiliated / Closed (${c.sarasDisaffiliated + c.sarasClosed + (window.MP_REGISTER?.length || 0)})`, 'ban'],
+      ['register', `Delhi / MP Register (${c.sarasDisaffiliated + c.sarasClosed + (window.MP_REGISTER?.length || 0)})`, 'ban'],
       ['fire', `Fire Safety (${c.fireSafetyLetters})`, 'flame'],
       ['safety', `Child Safety Anon. (${c.childSafetyTotal})`, 'shield-alert'],
       ['petitions', `Fee Petitions (${c.feePetitions})`, 'file-text'],
@@ -450,8 +451,8 @@ window.RecordsView = (function () {
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-emerald-300 mb-2">
             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Reviewed 20 Dec 2026
           </div>
-          <h1 class="font-display font-extrabold text-2xl sm:text-3xl">Delhi Public Records, Orders & Safety Notices</h1>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">Official DoE fee orders (982), Delhi High Court judgments & petitions (143), CBSE history (47), SARAS disaffiliated/closed register (29), DFS fire safety letters (5), and strictly anonymised child safety records (27).</p>
+          <h1 class="font-display font-extrabold text-2xl sm:text-3xl">All India Public Records, Court Cases & FIR Reports</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">Search national court cases, reported FIRs, CBSE affiliation actions and the full Indian SARAS register. Existing Delhi fee orders, judgments, notices and anonymised safety records remain in their separate tabs.</p>
         </div>
 
         <div class="flex items-center gap-1 border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar">
@@ -464,7 +465,8 @@ window.RecordsView = (function () {
         </div>
 
         <div>
-          ${tab === 'summary' ? renderSummaryTab(data)
+          ${tab === 'national' ? window.NationalRecords.render()
+            : tab === 'summary' ? renderSummaryTab(data)
             : tab === 'safety' ? renderChildSafetyTab(data, state)
             : tab === 'fee-orders' ? renderFeeOrdersTab(data, state)
             : tab === 'proceedings' ? renderProceedingsTab(data)

@@ -611,6 +611,7 @@ window.ProfileView = (function () {
 
         <div class="space-y-3 mb-6">${renderWarningBanners(school)}</div>
 
+        ${window.NationalRecords?.profile(school) || ''}
         ${window.Ratings.panel(school.id)}
         ${window.Community.panel(school.id)}
         ${window.Community.newsPanel(school.id)}

@@ -41,7 +41,7 @@ window.APP_STATE = {
   adminPageSize: 25,
   adminFilters: { state: 'All', district: 'All', management: 'All', source: 'All', recStatus: 'All', pocso: 'All', editState: 'All' },
   adminSelectedIds: [],
-  recordsTab: 'summary',
+  recordsTab: 'national',
   recordsSafetyFilter: 'All',
   recordsRegisterState: 'All',
   recordsFeeSearch: '',
@@ -255,6 +255,7 @@ window.APP_STATE = {
 
   function bindViewSpecificEvents() {
     const {route, schoolId} = window.APP_STATE;
+    if (route === 'records') window.NationalRecords?.bind();
     if (route === 'home' || route === 'profile') window.Community.bindNews(route === 'profile' ? schoolId : '');
     if (window.APP_STATE.route === 'profile') {
       window.Ratings.bind(window.APP_STATE.schoolId);

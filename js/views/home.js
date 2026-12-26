@@ -452,7 +452,7 @@ window.HomeView = (function () {
               </button>
               <a href="#records" data-nav="records" class="inline-flex items-center gap-1 font-bold text-emerald-800 hover:text-emerald-700 underline underline-offset-2 text-xs">
                 <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                <span>Public Records</span>
+                <span>All India Court / FIR &amp; Public Records</span>
               </a>
               <button type="button" data-action="open-sources" class="inline-flex items-center gap-1 font-bold text-navy-800 hover:text-navy-600 underline underline-offset-2 text-xs">
                 <span>Sources</span>
