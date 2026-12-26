@@ -20,8 +20,10 @@ window.APP_STATE = {
   searchQuery: '',
   sortBy: 'cbseFirst',
   page: 1,
+  nationalLoad: {},
   filters: {
     state: 'All',
+    operation: 'All',
     district: 'All',
     management: 'All',
     board: 'All',
@@ -52,6 +54,8 @@ window.APP_STATE = {
 
 (function () {
   const appRoot = document.getElementById('app-root');
+  let nationalRequest=null;
+  let profileRequest=0;
 
   function parseHash() {
     const hash = (window.location.hash || '#home').replace(/^#/, '');
@@ -64,7 +68,7 @@ window.APP_STATE = {
     return { route: 'home', schoolId: null };
   }
 
-  function navigate(route, schoolId = null) {
+  async function navigate(route, schoolId = null) {
     window.APP_STATE.route = route;
     window.APP_STATE.schoolId = schoolId;
     if (route === 'profile') {
@@ -72,6 +76,16 @@ window.APP_STATE = {
     } else {
       window.location.hash = route;
     }
+    if(route==='profile'&&schoolId){
+      const token=++profileRequest;
+      try {
+        if(!window.Store.getSchoolById(schoolId)){
+          appRoot.innerHTML='<div class="max-w-3xl mx-auto p-10 text-center">Loading school directory record…</div>';
+          await window.Store.ensureSchool(schoolId);
+        } else window.Store.pinSchool(schoolId);
+      } catch(err){window.UI.toast(err.message||'Unable to load school record.','error');}
+      if(token!==profileRequest||window.APP_STATE.route!==route||window.APP_STATE.schoolId!==schoolId)return;
+    } else profileRequest++;
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -164,16 +178,54 @@ window.APP_STATE = {
         return;
       }
       list.push(schoolId);
+      window.Store.pinSchool(schoolId);
       window.UI.toast('Added to side-by-side comparison.', 'success');
     }
     render();
   }
 
+  async function loadNationalForHome() {
+    const st=window.APP_STATE, code=st.filters.state||'All', query=st.searchQuery||'';
+    if(nationalRequest)nationalRequest.abort();
+    const ctrl=new AbortController();nationalRequest=ctrl;
+    window.Store.setNationalResults([]);
+    st.nationalLoad={loading:code!=='All'||!!query};
+    if(st.route==='home')render();
+    try {
+      await window.NationalDirectory.init();
+      if(ctrl.signal.aborted)return;
+      const result=await window.NationalDirectory.query(code,query,{signal:ctrl.signal,onProgress:(done,total)=>{
+        if(ctrl.signal.aborted)return;
+        st.nationalLoad.progress='('+done+' / '+total+' state files searched)';
+        const el=document.getElementById('national-load-progress');
+        if(el)el.textContent=st.nationalLoad.progress;
+      }});
+      if(ctrl.signal.aborted)return;
+      window.Store.setNationalResults(result.schools);
+      st.nationalLoad={total:result.total,limited:result.limited,short:result.short};
+      window.Store.updateSourcePill();
+    } catch(err) {
+      if(ctrl.signal.aborted)return;
+      st.nationalLoad={error:(err.message||'National directory could not be loaded.')+' Try again; existing detailed records remain available.'};
+    }
+    if(st.route==='home')render();
+  }
+  function selectState(code,{scroll=false}={}) {
+    const st=window.APP_STATE;
+    st.filters.state=code;
+    st.filters.district='All';
+    st.filters.management='All';
+    st.filters.operation='All';
+    st.page=1;
+    window.UI.closeModal();
+    loadNationalForHome();
+    if(scroll)setTimeout(()=>document.getElementById('registry-section')?.scrollIntoView({behavior:'smooth',block:'start'}),50);
+  }
   function resetAllFilters() {
     window.APP_STATE.searchQuery = '';
     window.APP_STATE.page = 1;
-    window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All' };
-    render();
+    window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All', operation:'All' };
+    loadNationalForHome();
   }
 
   // Filter all records without replacing the rest of a partially completed form.
@@ -234,7 +286,7 @@ window.APP_STATE = {
         e.preventDefault();
         window.APP_STATE.searchQuery = searchInput.value.trim();
         window.APP_STATE.page = 1;
-        render();
+        loadNationalForHome();
         setTimeout(() => {
           document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
@@ -244,16 +296,11 @@ window.APP_STATE = {
     document.getElementById('hero-search-clear')?.addEventListener('click', () => {
       window.APP_STATE.searchQuery = '';
       window.APP_STATE.page = 1;
-      render();
+      loadNationalForHome();
     });
 
-    document.getElementById('state-select')?.addEventListener('change', (e) => {
-      window.APP_STATE.filters.state = e.target.value;
-      window.APP_STATE.filters.district = 'All';
-      window.APP_STATE.filters.management = 'All';
-      window.APP_STATE.page = 1;
-      render();
-    });
+    for (const id of ['state-select','hero-state-select']) document.getElementById(id)?.addEventListener('change',e=>selectState(e.target.value,{scroll:id==='hero-state-select'}));
+    document.getElementById('operation-select')?.addEventListener('change',e=>{ window.APP_STATE.filters.operation=e.target.value;window.APP_STATE.page=1;render(); });
 
     document.getElementById('district-select')?.addEventListener('change', (e) => {
       window.APP_STATE.filters.district = e.target.value;
@@ -601,7 +648,7 @@ window.APP_STATE = {
     if (quickSearch) {
       window.APP_STATE.searchQuery = quickSearch.getAttribute('data-quick-search');
       window.APP_STATE.page = 1;
-      render();
+      loadNationalForHome();
       setTimeout(() => {
         document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 50);
@@ -622,18 +669,20 @@ window.APP_STATE = {
     if (actionEl) {
       const act = actionEl.getAttribute('data-action');
       const id = actionEl.getAttribute('data-id');
-      if (act === 'open-sources') {
+      if (act === 'retry-national') {
+        await loadNationalForHome();
+      } else if (act === 'open-sources') {
         window.HomeView.openSourcesModal();
       } else if (act === 'open-states') {
         window.HomeView.openStatesModal();
       } else if (act === 'rate-school' && id) {
         window.APP_STATE.profileTab = 'overview';
-        navigate('profile', id);
+        await navigate('profile', id);
         document.getElementById('rating-panel')?.scrollIntoView({ block: 'center' });
         (document.querySelector('#rating-form input:checked') || document.querySelector('#rating-form input, #rating-retry'))?.focus({ preventScroll: true });
       } else if (act === 'open-school' && id) {
         window.APP_STATE.profileTab = 'overview';
-        navigate('profile', id);
+        await navigate('profile', id);
       } else if (act === 'toggle-compare' && id) {
         toggleCompare(id);
       } else if (act === 'switch-profile-tab') {
@@ -653,9 +702,9 @@ window.APP_STATE = {
         location.assign(window.Community.origin + '/?view=submit&school=' + encodeURIComponent(id));
       } else if (act === 'filter-flagged') {
         window.APP_STATE.searchQuery = '';
-        window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All' };
+        window.APP_STATE.filters = { state: 'All', district: 'All', management: 'All', board: 'All', status: 'All', gender: 'All', level: 'All', operation:'All' };
         window.APP_STATE.sortBy = 'flagged';
-        render();
+        loadNationalForHome();
         setTimeout(() => {
           document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 50);
@@ -693,15 +742,7 @@ window.APP_STATE = {
 
     const statePill = e.target.closest('[data-select-state]');
     if (statePill) {
-      window.APP_STATE.filters.state = statePill.getAttribute('data-select-state') || 'All';
-      window.APP_STATE.filters.district = 'All';
-      window.APP_STATE.filters.management = 'All';
-      window.APP_STATE.page = 1;
-      window.UI.closeModal();
-      render();
-      setTimeout(() => {
-        document.getElementById('registry-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 50);
+      selectState(statePill.getAttribute('data-select-state') || 'All',{scroll:true});
       return;
     }
 
@@ -1103,18 +1144,17 @@ window.APP_STATE = {
   window.addEventListener('hashchange', () => {
     const parsed = parseHash();
     if (window.APP_STATE.route === parsed.route && window.APP_STATE.schoolId === parsed.schoolId) return;
-    window.APP_STATE.route = parsed.route;
-    window.APP_STATE.schoolId = parsed.schoolId;
-    render();
+    navigate(parsed.route,parsed.schoolId);
   });
 
   // Bootstrap Application
   async function bootstrap() {
-    await Promise.all([window.Store.init(), window.Ratings.init()]);
+    await Promise.all([window.Store.init(), window.Ratings.init(), window.NationalDirectory.init().catch(err=>{window.APP_STATE.nationalLoad={error:err.message};})]);
+    window.Store.updateSourcePill();
+    // Resolve saved nationwide compare IDs and deep links before rendering.
+    for(const id of window.APP_STATE.compareIds){try{await window.Store.ensureSchool(id);}catch{}}
     const initial = parseHash();
-    window.APP_STATE.route = initial.route;
-    window.APP_STATE.schoolId = initial.schoolId;
-    render();
+    await navigate(initial.route,initial.schoolId);
   }
 
   bootstrap();

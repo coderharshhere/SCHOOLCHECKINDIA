@@ -91,14 +91,15 @@ window.ProfileView = (function () {
           <div class="flex items-center justify-between gap-2 mb-4">
             <h3 class="font-display font-bold text-base text-navy-900 flex items-center gap-2">
               <i data-lucide="landmark" class="w-5 h-5 text-navy-700"></i>
-              <span>${school.isMpUdise ? 'UDISE+ directory details (2026–27)' : school.isSarasOnly ? 'Directory details · SARAS only' : window.Store.isCustomSchool(school.id) ? 'School details · staff entry' : 'DoE directory details'}</span>
+              <span>${(school.isMpUdise || school.isNationalUdise) ? 'UDISE+ directory details (2026–27)' : school.isSarasOnly ? 'Directory details · SARAS only' : window.Store.isCustomSchool(school.id) ? 'School details · staff entry' : 'DoE directory details'}</span>
             </h3>
             ${window.UI.recognitionBadge(school.recognition.status, true)}
           </div>
           <dl class="divide-y divide-slate-100 text-sm">
+            ${school.operationalStatus ? `<div class="py-2.5 flex justify-between gap-4"><dt class="text-slate-500">Operating status (source)</dt><dd class="font-semibold text-right">${esc(school.operationalStatus)}</dd></div>`:''}
             <div class="py-2.5 flex justify-between gap-4">
-              <dt class="text-slate-500">${school.isMpUdise ? 'UDISE+ Session / State' : school.stateCode === 'MP' ? 'State Directory Ref' : 'DoE School ID'}</dt>
-              <dd class="font-mono font-bold ${school.isSarasOnly ? 'text-slate-500 text-xs' : 'text-navy-900'}">${school.isMpUdise ? '2026–27 • MP (Code 23)' : school.stateCode === 'MP' ? 'MP State ID Pending (SARAS)' : school.isSarasOnly ? 'Not Matched (SARAS Only)' : esc(school.schoolId || '—')}</dd>
+              <dt class="text-slate-500">${(school.isMpUdise || school.isNationalUdise) ? 'UDISE+ Session / State' : school.stateCode === 'MP' ? 'State Directory Ref' : 'DoE School ID'}</dt>
+              <dd class="font-mono font-bold ${school.isSarasOnly ? 'text-slate-500 text-xs' : 'text-navy-900'}">${(school.isMpUdise || school.isNationalUdise) ? '2026–27 • '+esc(school.state) : school.stateCode === 'MP' ? 'MP State ID Pending (SARAS)' : school.isSarasOnly ? 'Not Matched (SARAS Only)' : esc(school.schoolId || '—')}</dd>
             </div>
             <div class="py-2.5 flex justify-between gap-4">
               <dt class="text-slate-500">UDISE+ Code</dt>
@@ -112,16 +113,16 @@ window.ProfileView = (function () {
               <dd class="font-semibold text-navy-900 text-right">${esc(school.management || '—')}</dd>
             </div>
             <div class="py-2.5 flex justify-between gap-4">
-              <dt class="text-slate-500">${school.isMpUdise ? 'District / Block' : 'District / Zone'}</dt>
-              <dd class="font-semibold text-slate-800 text-right">${esc(school.district || '—')} ${school.isMpUdise && school.block ? `• ${esc(school.block)}` : school.zone ? `• Zone ${esc(school.zone)}` : ''}</dd>
+              <dt class="text-slate-500">${(school.isMpUdise || school.isNationalUdise) ? 'District / Block' : 'District / Zone'}</dt>
+              <dd class="font-semibold text-slate-800 text-right">${esc(school.district || '—')} ${(school.isMpUdise || school.isNationalUdise) && school.block ? `• ${esc(school.block)}` : school.zone ? `• Zone ${esc(school.zone)}` : ''}</dd>
             </div>
-            ${school.isMpUdise && school.ward ? `
+            ${(school.isMpUdise || school.isNationalUdise) && school.ward ? `
               <div class="py-2.5 flex justify-between gap-4">
                 <dt class="text-slate-500">Village / Ward</dt>
                 <dd class="font-semibold text-slate-800 text-right">${esc(school.ward)}</dd>
               </div>
             ` : ''}
-            ${school.isMpUdise ? `
+            ${(school.isMpUdise || school.isNationalUdise) ? `
               <div class="py-2.5 flex justify-between gap-4">
                 <dt class="text-slate-500">Classes Offered</dt>
                 <dd class="font-semibold text-navy-900 text-right">Classes ${esc(school.firstClass)} to ${esc(school.lastClass)} (${esc(school.levelLabel)})</dd>
@@ -150,7 +151,7 @@ window.ProfileView = (function () {
             ${window.Ratings.shared && !window.Store.isCustomSchool(school.id)
               ? `<a class="underline" href="${window.Community.hosted ? window.Community.origin + '/' : ''}api/schools/${encodeURIComponent(school.id)}/records" target="_blank" rel="noopener noreferrer">Public records (JSON)</a>` : ''}
           </div>
-          ${school.isMpUdise ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>UDISE+ 2026–27 Extract (ODbL 1.0):</strong> Credit to Ministry of Education / UDISE+ KYS &amp; D.C. Nelson compilation v1.0. The same campus may also have a separate CBSE SARAS affiliation record.${school.mpManagementId === 4 ? ' Note: Management ID 4 carries the state label “Government Aided” and a conflicting general label “Other State Govt. Managed”.' : ''} Verify current recognition and board affiliation directly with the school and issuing authority.</p>` : ''}
+          ${(school.isMpUdise || school.isNationalUdise) ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>UDISE+ 2026–27 Extract (ODbL 1.0):</strong> Credit to Ministry of Education / UDISE+ KYS &amp; D.C. Nelson compilation v1.0. The same campus may also have a separate CBSE SARAS affiliation record.${school.mpManagementId === 4 ? ' Note: Management ID 4 carries the state label “Government Aided” and a conflicting general label “Other State Govt. Managed”.' : ''} Historical location and status are source listings, not independent verification. Verify current recognition and board affiliation directly with the school and issuing authority.</p>` : ''}
           ${school.isSarasOnly ? `<p class="mt-3 text-[11px] bg-sky-50 border border-sky-200 rounded-lg p-2.5 text-sky-900 leading-relaxed"><strong>Separate Checks:</strong> ${school.stateCode === 'MP' ? 'This school was fetched live from the official CBSE SARAS 7.0 directory for Madhya Pradesh. Verify MP state recognition / RTE status separately on MP Education Portal, RTE Portal MP, or UDISE+ KYS (State Code 23).' : 'This school is listed in the CBSE SARAS directory (19 Dec 2026) and was not auto-matched to a DoE School ID to avoid false matches. Board affiliation and government recognition are separate checks — open the CBSE SARAS link to check the affiliation period.'}</p>` : ''}
         </div>
 
@@ -569,6 +570,7 @@ window.ProfileView = (function () {
             <div class="space-y-2.5 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 ${window.UI.recognitionBadge(school.recognition.status)}
+                ${school.operationalStatus ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800">${esc(school.operationalStatus)}</span>`:''}
                 <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-navy-50 text-navy-800 border border-navy-200">${esc(school.management)}</span>
                 <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${esc(school.state || 'India')} • ${esc(school.district)}${school.zone ? ` • Zone ${esc(school.zone)}` : ''}</span>
                 ${school.board === 'CBSE' ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">${esc(school.boardRaw)}</span>` : ''}
@@ -579,7 +581,7 @@ window.ProfileView = (function () {
                 <span>${esc(school.address)}</span>
               </p>
               <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500 pt-1">
-                <span><strong class="text-slate-700">${school.isSarasOnly ? 'Registry Ref:' : 'DoE ID:'}</strong> <span class="font-mono">${esc(school.schoolId)}</span></span>
+                <span><strong class="text-slate-700">${school.isNationalUdise || school.isMpUdise ? 'Registry Ref:' : school.isSarasOnly ? 'Registry Ref:' : 'DoE ID:'}</strong> <span class="font-mono">${esc(school.schoolId)}</span></span>
                 ${school.sarasListed ? `<span><strong class="text-slate-700">CBSE Aff:</strong> <span class="font-mono">${esc(school.affiliationCode)}</span></span>` : `<span><strong class="text-slate-700">UDISE+:</strong> <span class="font-mono">${esc(school.udiseCode)}</span></span>`}
                 <span><strong class="text-slate-700">Directory Snapshot:</strong> ${window.UI.formatDate(school.lastVerified)}</span>
               </div>

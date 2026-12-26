@@ -56,11 +56,11 @@
       <div class="flex items-center gap-2 min-w-0">
         <span class="inline-flex items-center gap-1.5 text-slate-300 truncate">
           <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-          <span data-i18n="utility.tagline" class="truncate">All-India Registry • Delhi (7,846) & Madhya Pradesh (30,838)</span>
+          <span data-i18n="utility.tagline" class="truncate">All-India UDISE+ Registry • 36 States & UTs</span>
         </span>
         <span id="data-source-pill" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-emerald-300 border border-white/10">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>Delhi directory snapshot</span>
+          <span>National directory snapshot</span>
         </span>
       </div>
       <div class="flex items-center gap-3 shrink-0">
@@ -96,7 +96,7 @@
 
         <!-- Desktop Navigation Links -->
         <nav class="hidden xl:flex items-center gap-1" aria-label="Main navigation">
-          <a href="india.html" class="px-2.5 py-2 rounded-lg text-sm font-bold text-emerald-800 hover:bg-emerald-50">All India Schools</a>
+          <a href="#home" data-nav="home" class="px-2.5 py-2 rounded-lg text-sm font-bold text-emerald-800 hover:bg-emerald-50">All India Schools</a>
           <a href="#home" data-nav="home" class="nav-link px-2.5 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-navy-900 transition-colors flex items-center gap-1.5">
             <i data-lucide="search" class="w-4 h-4"></i>
             <span data-i18n="nav.search">Verify School</span>
@@ -140,7 +140,7 @@
 
     <!-- Mobile Navigation Drawer -->
     <div id="mobile-menu" class="hidden xl:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1 shadow-lg">
-      <a href="india.html" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-emerald-800 hover:bg-emerald-50">All India Schools</a>
+      <a href="#home" data-nav="home" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-bold text-emerald-800 hover:bg-emerald-50">All India Schools</a>
       <a href="#home" data-nav="home" class="mobile-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
         <i data-lucide="search" class="w-4 h-4"></i>
         <span data-i18n="nav.search">Verify School</span>
@@ -218,7 +218,7 @@
           </p>
           <div class="inline-flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-400/25 px-3 py-2 text-xs text-amber-200 max-w-md">
             <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-amber-300"></i>
-            <span data-i18n="footer.disclaimer">This independent directory uses dated Delhi DoE and CBSE snapshots. Confirm current details with the issuing authority.</span>
+            <span data-i18n="footer.disclaimer">This independent directory uses dated UDISE+, Delhi DoE and CBSE snapshots. Confirm current details with the issuing authority.</span>
           </div>
         </div>
 
@@ -270,23 +270,24 @@
 
   <!-- Application Modules (Order Matters) -->
   <script src="js/community.js?v=mp-20261223"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/states-config.js"></script>
+  <script src="js/i18n.js?v=india-20261226"></script>
+  <script src="js/states-config.js?v=india-20261226"></script>
+  <script src="js/national-directory.js?v=india-20261226"></script>
   <script src="js/delhi-data.js"></script>
   <script src="js/cbse-data.js"></script>
   <script src="js/delhi-records.js"></script>
   <script src="js/mp-data.js"></script>
   <script src="js/mp-udise-data.js"></script>
-  <script src="js/directory.js"></script>
+  <script src="js/directory.js?v=india-20261226"></script>
   <script src="js/ui-helpers.js"></script>
-  <script src="js/store.js"></script>
+  <script src="js/store.js?v=india-20261226"></script>
   <script src="js/ratings.js"></script>
-  <script src="js/views/home.js?v=mp-20261223"></script>
-  <script src="js/views/profile.js"></script>
-  <script src="js/views/compare.js"></script>
+  <script src="js/views/home.js?v=india-20261226"></script>
+  <script src="js/views/profile.js?v=india-20261226"></script>
+  <script src="js/views/compare.js?v=india-20261226"></script>
   <script src="js/views/records.js"></script>
   <script src="js/views/report.js"></script>
   <script src="js/views/admin.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=india-20261226"></script>
 </body>
 </html>

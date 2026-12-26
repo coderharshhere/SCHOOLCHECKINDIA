@@ -17,12 +17,12 @@ window.CompareView = (function () {
         render: (s) => window.Ratings.badge(s.id)
       },
       {
-        label: 'DoE School ID & List',
+        label: 'School registry ID & List',
         render: (s) => `<div class="font-mono font-bold text-navy-900">${esc(s.schoolId)}</div><div class="text-xs text-slate-500 mt-0.5">${esc(s.management)}</div>`
       },
       {
-        label: 'District & Zone',
-        render: (s) => `<div class="font-semibold text-slate-800">${esc(s.district)}</div><div class="text-xs text-slate-500">Zone ${esc(s.zone || '—')}</div>`
+        label: 'State / District & Block',
+        render: (s) => `<div class="font-semibold text-slate-800">${esc(s.state||'India')} • ${esc(s.district)}</div><div class="text-xs text-slate-500">Block / Zone ${esc(s.block||s.zone || '—')}</div>`
       },
       {
         label: 'Recognition Status',
@@ -89,7 +89,7 @@ window.CompareView = (function () {
           <div>
             <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Side-by-Side Matrix</div>
             <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-navy-900">${window.t('compare.title')}</h1>
-            <p class="text-sm text-slate-600 mt-1 max-w-2xl">Compare up to 3 Delhi schools across DoE ID, Management, Board Affiliation, Safety Status, Fees, and straight-line distance from a mapped PIN code.</p>
+            <p class="text-sm text-slate-600 mt-1 max-w-2xl">Compare up to 3 schools across registry ID, Management, Board Affiliation, Safety Status, Fees, and straight-line distance from a mapped PIN code.</p>
           </div>
           ${selected.length > 0 ? `<button type="button" id="compare-page-clear" class="self-start md:self-auto px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Clear Selection</button>` : ''}
         </div>
@@ -99,7 +99,7 @@ window.CompareView = (function () {
             <label for="compare-add-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Add School (${selected.length}/3 Selected)</label>
             <input id="compare-search" type="search" aria-label="${window.t('school.search')}" placeholder="${window.t('school.search')}" ${selected.length >= 3 ? 'disabled' : ''} class="mb-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <select id="compare-add-select" ${selected.length >= 3 ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-navy-700 focus:outline-none disabled:opacity-60">
-              <option value="">${selected.length >= 3 ? 'Max 3 selected — remove one to swap' : 'Select a Delhi school to compare...'}</option>
+              <option value="">${selected.length >= 3 ? 'Max 3 selected — remove one to swap' : 'Select a school to compare...'}</option>
               ${matches.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} (ID: ${esc(s.schoolId)} • ${esc(s.district)} • ${esc(s.management)})</option>`).join('')}
             </select>
             <p class="mt-1 text-xs text-slate-500" id="compare-search-count" role="status">Showing the first ${matches.length}. Search all ${allSchools.length.toLocaleString('en-IN')} records above.</p>
@@ -117,7 +117,7 @@ window.CompareView = (function () {
         ${selected.length === 0 ? `
           <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-card">
             <h3 class="font-display font-bold text-lg text-navy-900">Select schools to start comparing</h3>
-            <p class="text-sm text-slate-500 mt-1">Click “Compare” on any school card from the Delhi directory or pick from the dropdown above.</p>
+            <p class="text-sm text-slate-500 mt-1">Click “Compare” on any school card from the school directory or pick from the dropdown above.</p>
             <button type="button" id="compare-quick-demo" class="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold">
               Compare 3 CBSE-Matched East Delhi Schools
             </button>

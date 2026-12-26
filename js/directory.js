@@ -9,7 +9,7 @@ window.Directory = (() => {
         s.id, s.name, s.sarasName, s.schoolId, s.udiseCode, s.affiliationCode, s.cbseSchoolCode,
         s.boardRaw, s.principal, s.website, s.pincode, s.district, s.sarasDistrict, s.city,
         s.state, s.stateCode, s.block, s.ward,
-        s.zone, s.management, s.address, s.sarasAddress, s.origNameAddr, s.levelLabel
+        s.zone, s.management, s.managementCategory, s.operationalStatus, s.address, s.sarasAddress, s.origNameAddr, s.levelLabel
       ].join(' ').toLowerCase());
     }
     return index.get(s).includes(query);

@@ -3,6 +3,7 @@ window.Store = (function () {
   let mode = 'snapshot';
   let schoolsCache = [];
   let schoolsById = new Map();
+  let nationalRows = [], nationalById = new Map(), nationalExtras = [], pinnedNational = new Map();
   let overridesMap = {};
   let customSchools = [];
   let deletedIds = new Set();
@@ -614,8 +615,47 @@ window.Store = (function () {
 
     schoolsCache = out;
     schoolsById = map;
+    refreshNationalIndex();
   }
 
+  // Keep legacy verified records and stable IDs; only merge when UDISE+ matches exactly.
+  function refreshNationalIndex() {
+    nationalById = new Map();
+    nationalExtras = [];
+    const byUdise = new Map();
+    for (const s of schoolsCache) if (/^\d{11}$/.test(String(s.udiseCode))) byUdise.set(String(s.udiseCode), s);
+    for (const row of nationalRows) {
+      const existing = byUdise.get(row.udiseCode);
+      if (deletedIds.has(row.id) || (existing && deletedIds.has(existing.id))) continue;
+      let school = existing ? {...row,...existing,operationalStatus:row.operationalStatus,managementCategory:row.managementCategory,
+        lat:existing.lat??row.lat,lng:existing.lng??row.lng,coordCheck:existing.lat!=null?existing.coordCheck:row.coordCheck}
+        : row;
+      if (overridesMap[school.id]) school = deepMerge(school,overridesMap[school.id]);
+      nationalById.set(school.id,school);
+      if (!existing) nationalExtras.push(school);
+    }
+  }
+  function setNationalResults(rows) {
+    nationalRows = Array.isArray(rows) ? rows : [];
+    refreshNationalIndex();
+  }
+  function pinSchool(id) {
+    const school = nationalById.get(id);
+    if (school) pinnedNational.set(id,school);
+    // Retain only a small set of profiles and comparisons.
+    const keep = new Set([id,...(window.APP_STATE?.compareIds||[])]);
+    for(const key of pinnedNational.keys())if(!keep.has(key))pinnedNational.delete(key);
+  }
+  async function ensureSchool(id) {
+    const found = getSchoolById(id);
+    if (found) { pinSchool(id); return found; }
+    if (deletedIds.has(id)) return null;
+    const school = await window.NationalDirectory?.find(id);
+    if (!school) return null;
+    const value=overridesMap[id]?deepMerge(school,overridesMap[id]):school;
+    pinnedNational.set(id,value);
+    return value;
+  }
   function deepMerge(base, patch) {
     return {
       ...base,
@@ -635,7 +675,8 @@ window.Store = (function () {
     if (typeof document === 'undefined') return;
     const pill = document.getElementById('data-source-pill');
     const liveStates = getStateCounts().liveCount;
-    if (pill) pill.textContent = (mode === 'offline' ? 'Snapshot only' : `${liveStates} States Live`) + ' • ' + schoolsCache.length.toLocaleString('en-IN');
+    const national=window.NationalDirectory?.getMeta();
+    if (pill) pill.textContent = national ? 'UDISE+ snapshot • '+national.total.toLocaleString('en-IN')+' records' : (mode === 'offline' ? 'Snapshot only' : `${liveStates} States`) + ' • ' + schoolsCache.length.toLocaleString('en-IN');
   }
 
   async function init() {
@@ -669,8 +710,9 @@ window.Store = (function () {
   }
 
   function getMode() { return mode; }
-  function getSchools() { return schoolsCache; }
-  function getSchoolById(id) { return schoolsById.get(id) || null; }
+  function getSchools() { return nationalRows.length ? schoolsCache.map(s => nationalById.get(s.id)||s).concat(nationalExtras) : schoolsCache; }
+  function getBaseSchools(){return schoolsCache;}
+  function getSchoolById(id) { return deletedIds.has(id)?null:nationalById.get(id) || pinnedNational.get(id) || schoolsById.get(id) || null; }
   /**
    * Returns school-linked official records ONLY (DoE Fee Orders, CBSE History, SARAS Register).
    * ETHICAL GUARANTEE: Anonymised `childSafety` records are NEVER returned here or linked to schools.
@@ -679,7 +721,7 @@ window.Store = (function () {
     const rec = window.DELHI_RECORDS;
     const idx = window.DELHI_RECORDS_INDEX;
     if (!rec || !idx || !school) return { feeOrders: [], cbseHistory: [], registerEntry: null };
-    const feeIdxs = (!school.isSarasOnly && school.schoolId && idx.feeOrdersBySchoolId[String(school.schoolId)]) || [];
+    const feeIdxs = (school.id?.startsWith('dl-') && !school.isSarasOnly && school.schoolId && idx.feeOrdersBySchoolId[String(school.schoolId)]) || [];
     const aff = school.affiliationCode && school.affiliationCode !== 'Unverified' ? String(school.affiliationCode) : '';
     const chIdxs = (aff && idx.cbseHistoryByAffNo[aff]) || [];
     const regIdx = aff && Object.prototype.hasOwnProperty.call(idx.registerByAffNo, aff) ? idx.registerByAffNo[aff] : null;
@@ -889,7 +931,7 @@ window.Store = (function () {
     };
     const lines = [cols.join(',')];
     for (const s of list) {
-      const sourceType = s.isMpUdise ? 'MP UDISE+'
+      const sourceType = s.isNationalUdise ? 'National UDISE+' : s.isMpUdise ? 'MP UDISE+'
         : s.stateCode === 'MP' ? 'MP CBSE SARAS'
         : s.isSarasOnly ? 'Delhi SARAS Only'
         : s.sarasListed ? 'DoE + SARAS'
@@ -962,7 +1004,12 @@ window.Store = (function () {
     getMode,
     mapLevelToFilterGroups,
     getSchools,
+    getBaseSchools,
     getSchoolById,
+    setNationalResults,
+    pinSchool,
+    ensureSchool,
+    updateSourcePill,
     getMeta,
     getStateCounts,
     getPublicRecordsForSchool,
