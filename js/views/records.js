@@ -449,7 +449,7 @@ window.RecordsView = (function () {
       <div class="view-enter max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="bg-navy-900 text-white rounded-3xl p-6 sm:p-7 mb-6 shadow-panel">
           <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-emerald-300 mb-2">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Reviewed 20 Dec 2026
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Reviewed 26 Dec 2026
           </div>
           <h1 class="font-display font-extrabold text-2xl sm:text-3xl">All India Public Records, Court Cases & FIR Reports</h1>
           <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-3xl">Search national court cases, reported FIRs, CBSE affiliation actions and the full Indian SARAS register. Existing Delhi fee orders, judgments, notices and anonymised safety records remain in their separate tabs.</p>
